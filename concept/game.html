@@ -32,6 +32,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 .title{font-size:min(38px,10vw);color:#fff;-webkit-text-stroke:8px #2f7f86;paint-order:stroke fill;margin:8px 0}
 .alarm{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 60px 20px #ff5a4f;animation:blink .7s infinite alternate}
 @keyframes blink{to{opacity:.2}}
+input#nm{display:block;width:100%;font:inherit;font-size:22px;text-align:center;border:3px solid #d9c7a4;border-radius:18px;padding:8px;margin:8px 0 12px;pointer-events:auto;user-select:text;-webkit-user-select:text}
 .pop{position:fixed;font-size:30px;pointer-events:none;animation:up 1.2s ease-out forwards}
 @keyframes up{to{transform:translateY(-70px);opacity:0}}
 </style>
@@ -114,6 +115,61 @@ function net(p,r){
   }
   return g;
 }
+function myTurtle(s,i){
+  const t=turtle(s,{sex:save.me}),h=STAGES[i]?.head??.85;t.scale.setScalar(sizeOf(i));t.userData.headSize=h;t.userData.head.scale.setScalar(h);
+  if(i>=3)for(const [x,y,z] of[[-.5,1.45,-.5],[.35,1.55,-.2],[.1,1.4,-.9]])ball(t.userData.body,0xe9e2cf,x,y,z,.09,.06,.09);
+  return t;
+}
+function predator(p,kind){
+  const g=grp(p);g.userData.foe=true;
+  if(kind==='crab'){ball(g,0xff6f4d,0,.3,0,.42,.26,.34);for(const k of[-1,1]){ball(g,0xffffff,k*.15,.62,.12,.11);ball(g,0x222222,k*.15,.63,.22,.05);ball(g,0xff6f4d,k*.55,.38,.2,.18,.15,.13);for(let i=0;i<3;i++)ball(g,0xff6f4d,k*.45,.1,-.2+i*.18,.2,.05,.05)}}
+  else if(kind==='bird'){ball(g,0xffffff,0,0,0,.35,.35,.6);ball(g,0xffffff,0,.3,.45,.27);mesh(new T.ConeGeometry(.1,.45,10),0xffb23e,g,0,.25,.85).rotation.x=Math.PI/2;
+    for(const k of[-1,1]){ball(g,0x222222,k*.14,.38,.66,.05);const w=grp(g,k*.25,.1,0);w.userData.wing=k;ball(w,0xb8c4d0,k*.55,0,0,.65,.07,.3)}}
+  else{const c=kind==='shark'?0x7d95ab:0x8a7fc4,k=kind==='shark'?1:.72,b=grp(g,0,0,0,k);
+    ball(b,c,0,0,0,.6,.65,1.5);ball(b,0xf2f6f8,0,-.2,.15,.52,.48,1.3);
+    const tail=grp(b,0,0,-1.4);for(const y of[-1,1]){const f=mesh(new T.ConeGeometry(.22,.85,8),c,tail,0,y*.32,-.3);f.rotation.x=y>0?-.8:-2.35;f.scale.x=.35}g.userData.tail=tail;
+    const fin=mesh(new T.ConeGeometry(.3,.8,8),c,b,0,.85,-.1);fin.rotation.x=-.45;fin.scale.x=.3;
+    for(const x of[-1,1]){ball(b,0x222222,x*.45,.14,1,.09);const br=mesh(new T.BoxGeometry(.05,.05,.3),0x35404c,b,x*.48,.33,.98);br.rotation.x=.45;ball(b,c,x*.75,-.25,.1,.55,.07,.28).rotation.z=-x*.4}
+    for(let i=-2;i<=2;i++)mesh(new T.ConeGeometry(.06,.14,4),0xffffff,b,i*.11,-.27,1.36).rotation.x=Math.PI}
+  ball(g,M(0xffffff,{transparent:true,opacity:0,depthWrite:false}),0,.2,0,.95);
+  return g;
+}
+function food(p,k){
+  const g=grp(p);
+  if(k==='weed')for(let j=0;j<3;j++)ball(g,0x4fbe5c,j*.14-.14,0,0,.08,.4,.05).rotation.z=(j-1)*.5;
+  else if(k==='jelly'){const m=M(0xf3c9ff,{transparent:true,opacity:.85,emissive:0x664477});mesh(new T.SphereGeometry(.3,20,12,0,7,0,1.6),m,g);for(let j=-1;j<=1;j++)mesh(new T.CylinderGeometry(.025,.01,.45,6),m,g,j*.14,-.22,0)}
+  else if(k==='shrimp'){mesh(new T.TorusGeometry(.2,.09,10,20,4),0xff8f6a,g);ball(g,0x222222,.2,.05,.08,.035)}
+  else{const m=M(0xf4f0ff,{transparent:true,opacity:.8});ball(g,m,0,0,0,.32,.38,.12);for(const x of[-1,1])mesh(new T.TorusGeometry(.11,.035,8,14),m,g,x*.15,.4,0)}
+  return g;
+}
+function trash(p,i){
+  const g=grp(p),k=i%3;
+  if(k===0){mesh(new T.CylinderGeometry(.22,.22,.75,14),M(0x9fe0ff,{transparent:true,opacity:.85}),g);mesh(new T.CylinderGeometry(.1,.1,.18,10),0x3b82d6,g,0,.45,0)}
+  else if(k===1)mesh(new T.TorusKnotGeometry(.28,.04,64,6,3,5),0x55606a,g);
+  else mesh(new T.CylinderGeometry(.25,.25,.55,16),M(0xe85a4f,{metalness:.3,roughness:.3}),g);
+  ball(g,M(0xffffff,{transparent:true,opacity:0,depthWrite:false}),0,0,0,.65);g.rotation.z=rnd(-1,1);return g;
+}
+// 물속 배경: 지평선 없이 푸른 안개로 바닥이 사라진다
+function underwater(i){
+  const [top,low]=STAGES[Math.min(i,3)].water,s=stage(top,low);s.fog=new T.Fog(new T.Color(low),14,30);
+  const u=s.userData;u.weeds=[];u.bubbles=[];u.fish=[];u.rays=[];
+  const floor=new T.Color(0xcdbf8e).lerp(new T.Color(low),.45).getHex();
+  for(let j=0;j<14;j++)ball(s,floor,rnd(-8,8),-7.3+rnd(-.3,.3),rnd(-5,0),rnd(2,4),rnd(1,1.6),rnd(1.5,3));
+  const kinds=[[0x7fbf5a,0xa8c95a],[0x5fc47a,0xff8fa3],[0x43a86b,0x8fd46a],[0x2f6f7a,0x4a5f9a]][Math.min(i,3)];
+  for(let n=0;n<(i===2?60:24);n++){const g=grp(s,rnd(-7,7),-6.3,rnd(-5,0));for(let j=0;j<6;j++)ball(g,kinds[n%2],Math.sin(j)*.12,j*.36+.2,0,.09,.3,.05);u.weeds.push(g)}
+  if(i===1)for(let n=0;n<14;n++){const c=[0xff8fa3,0xffb35c,0xb794e8][n%3],g=grp(s,rnd(-6,6),-6.2,rnd(-4,0),rnd(.7,1.2));for(let j=-2;j<=2;j++){mesh(new T.CylinderGeometry(.09,.14,1.3,8),c,g,j*.25,.6,0).rotation.z=-j*.28;ball(g,c,j*.44,1.2,0,.17)}}
+  if(i===0)for(let n=0;n<40;n++){const x=rnd(-6,6);ball(s,n%2?0xb9a24a:0xd0b85a,x,6.4+rnd(-.4,.4),rnd(-5,-1),rnd(.3,.8),.16,.3)}
+  for(let n=0;n<6;n++){const r=mesh(new T.PlaneGeometry(rnd(.5,1.4),22),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:i>2?.025:.05,depthWrite:false,blending:T.AdditiveBlending,fog:false}),s,rnd(-6,6),3,-6);r.rotation.z=.3;r.castShadow=r.receiveShadow=false;u.rays.push(r)}
+  for(let n=0;n<45;n++){const b=ball(s,M(0xffffff,{transparent:true,opacity:.35,emissive:0x447788}),rnd(-6,6),rnd(-6,8),rnd(-6,2),rnd(.04,.12));b.castShadow=false;u.bubbles.push(b)}
+  for(let n=0;n<7;n++){const g=grp(s,rnd(-8,8),rnd(-3,5),rnd(-8,-4),.5),c=[0xffa65c,0xffdd57,0xff8fb0][n%3];ball(g,c,0,0,0,.6,.42,.25);mesh(new T.ConeGeometry(.35,.5,12),c,g,-.75,0,0).rotation.z=-1.57;ball(g,0x222222,.33,.1,.22,.08);u.fish.push(g)}
+  return s;
+}
+function scenery(s,dt){
+  const u=s.userData;u.weeds.forEach((w,i)=>w.rotation.z=Math.sin(time*1.3+i)*.14);
+  u.bubbles.forEach(b=>{b.position.y+=dt*(.3+b.scale.x*4);if(b.position.y>8)b.position.y=-6});
+  u.fish.forEach((f,i)=>{f.position.x+=dt*(.6+i%3*.3);if(f.position.x>10)f.position.x=-10});
+  u.rays.forEach((r,i)=>r.position.x+=Math.sin(time*.4+i)*dt*.3);
+}
 /* ---------- 공통 ---------- */
 function stage(top,bottom){
   const s=new T.Scene();
@@ -133,9 +189,21 @@ function beach(s){
 }
 const clickPop=(e,t)=>{const d=document.createElement('div');d.className='pop';d.textContent=t;d.style.left=e.clientX-15+'px';d.style.top=e.clientY-30+'px';document.body.append(d);setTimeout(()=>d.remove(),1200)};
 
-const fresh=()=>({turtles:6,sex:[],day:1,q:{},rescued:0,cleaned:0,fed:0,bag:0,hurt:0});
+const fresh=()=>({sex:[],name:'',me:'f',stage:0,p:0,cleaned:0,fed:0,shooed:0,freed:0,bag:0,hurt:0});
 let save=fresh();
-const DAYS=[null,{title:'1일째 · 깨끗한 바다',trash:6,feed:3},{title:'2일째 · 조심해!',trash:6,feed:3,net:1},{title:'3일째 · 어른이 되는 날',trash:8,feed:4,straw:1}];
+const STAGES=[
+  {name:'아기 거북',cm:'약 5cm',size:.5,head:1.35,place:'떠다니는 해조 숲',foods:['jelly','shrimp'],eat:8,trash:6,plan:['eat','bird','clean','sleep'],story:'',water:['#b8f4ee','#2a8fb0']},
+  {name:'어린 거북',cm:'약 30cm',size:.68,head:1.15,place:'산호 마을',foods:['shrimp','jelly','weed'],eat:10,trash:8,plan:['eat','fish','clean','net','sleep'],story:'해조도 먹을 수 있게 됐어요',water:['#8fe6e6','#14607f']},
+  {name:'청소년 거북',cm:'약 60cm',size:.86,head:1,place:'잘피 숲',foods:['weed'],eat:12,trash:9,plan:['eat','shark','clean','straw','sleep'],story:'이제 주로 풀을 먹어요',water:['#a5e8c4','#155c68']},
+  {name:'젊은 거북',cm:'약 90cm',size:1.02,head:.9,place:'깊고 푸른 바다',foods:['weed'],eat:14,trash:10,plan:['eat','net','clean','shark','sleep'],story:'멀리까지 헤엄칠 만큼 튼튼해졌어요',water:['#6cc0e8','#0b2f66']}];
+const sizeOf=i=>STAGES[i]?.size??1.2;
+const TASK={eat:'먹이 찾기',clean:'바다 청소',bird:'바닷새 쫓기',fish:'큰 물고기 쫓기',shark:'상어 쫓기',net:'그물 탈출',straw:'빨대 빼기',sleep:'잠자리 찾기'};
+const FOES={bird:{name:'바닷새',hits:4,speed:1},fish:{name:'큰 물고기',hits:6,speed:1.15},shark:{name:'상어',hits:9,speed:1.3}};
+const FOOD={jelly:'🪼',shrimp:'🦐',weed:'🌿'};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+// 받침 있는 이름은 '콩이가'처럼 부른다
+const iga=n=>{const c=n.charCodeAt(n.length-1);return n+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'이가':'가')};
+const PLANE=new T.Plane(new T.Vector3(0,0,1),0);
 let cur,scene,cam,time=0;
 const view={pos:new T.Vector3(),look:new T.Vector3(),w:8};
 // 세로 화면에서도 폭 w 가 다 보이게 카메라를 뒤로 물린다
@@ -157,13 +225,13 @@ for(const [ev,fn] of [['pointerdown','down'],['pointermove','move'],['pointerup'
 
 const SCENES={
 title(){
-  const s=stage('#8fe6e6','#14507a');ground(s,0xe8d59c,-5);
+  const s=underwater(1);
   const big=turtle(s,{});
-  const kids=[0,1,2].map(i=>{const t=turtle(s,{sex:i%2?'f':'m'});t.scale.setScalar(.4);return t});
+  const kids=[];
   const bubbles=Array.from({length:40},()=>ball(s,M(0xffffff,{transparent:true,opacity:.35}),rnd(-5,5),rnd(-5,7),rnd(-5,1),rnd(.05,.14)));
   aim([0,1.5,13],[0,.2,0],6.5);
   ui.innerHTML=`<div class="top"><div class="title">다시, 그 해변으로</div><span class="bubble">🐢 바다거북의 일생 이야기</span></div>
-  <div class="bottom"><span class="bubble">알을 깨우고, 3일 동안 돌보고,<br>어른이 된 거북을 고향으로 보내 주세요</span><button class="go" id="start">시작하기</button></div>`;
+  <div class="bottom"><span class="bubble">알을 깨우고, 한 마리를 골라<br>아기부터 어른까지 키워 주세요</span><button class="go" id="start">시작하기</button></div>`;
   $('start').onclick=()=>{save=fresh();show('nest')};
   return{scene:s,tick(dt){
     big.position.set(Math.sin(time*.5)*.4,Math.sin(time*1.3)*.25,0);big.rotation.set(0,Math.sin(time*.4)*.5,0);flap(big,time,3,.45);
@@ -172,19 +240,27 @@ title(){
   }};
 },
 ending(){
-  const s=stage('#2b2f6b','#ff9e7d');beach(s);s.userData.hemi.intensity=1.2;s.userData.sun.color.set(0xffc9a0);
-  ball(s,M(0xfff6c8,{emissive:0xfff0b0}),-3,6,-20,1.4);
-  const mom=turtle(s,{sex:'f'});mom.position.set(0,0,-8);
-  const eggs=Array.from({length:7},(_,i)=>{const e=ball(s,0xfff6e4,(i%4-1.5)*.55,.25,2+(i/4|0)*.5,.24,.3,.24);e.visible=false;return e});
-  ui.innerHTML=`<div class="top"><span class="bubble" id="say">수십 년 뒤, 어느 밤…</span></div><div class="bottom" id="bt"></div>`;
+  const female=save.me!=='m',s=female?stage('#2b2f6b','#ff9e7d'):underwater(3);
+  let me,mate,eggs=[];
+  if(female){beach(s);s.userData.hemi.intensity=1.2;s.userData.sun.color.set(0xffc9a0);ball(s,M(0xfff6c8,{emissive:0xfff0b0}),-3,6,-20,1.4);
+    me=turtle(s,{sex:'f'});me.position.set(0,0,-8);
+    eggs=Array.from({length:7},(_,i)=>{const e=ball(s,0xfff6e4,(i%4-1.5)*.55,.25,2+(i/4|0)*.5,.24,.3,.24);e.visible=false;return e})}
+  else{me=turtle(s,{sex:'m'});mate=turtle(s,{sex:'f'});aim([0,.5,15],[0,0,0],7.5)}
+  ui.innerHTML=`<div class="top"><span class="bubble" id="say">${female?'수십 년 뒤… 왜 다시 해변으로 갈까요?':'수십 년 뒤, 고향 바다…'}</span></div><div class="bottom" id="bt"></div>`;
   let age=0,shown=false;
   return{scene:s,tick(dt){
     age+=dt;
-    if(age<6){mom.position.z=-8+age*1.35;mom.position.y=Math.abs(Math.sin(age*6))*.06;mom.rotation.z=Math.sin(age*6)*.05;flap(mom,age,6,.3);aim([5,3,mom.position.z+8],[0,.6,mom.position.z],6)}
-    else{mom.rotation.z=0;mom.rotation.y+=(Math.PI-mom.rotation.y)*dt*2;flap(mom,age,2,.08);aim([4,5,10],[0,.5,.3],6);$('say').textContent='태어난 해변에 돌아와 알을 낳아요 🥚';eggs.forEach((e,i)=>e.visible=age>7+i*.4)}
-    if(!shown&&age>11){shown=true;const stars=1+!save.bag+!save.hurt;
+    if(female){
+      if(age<7){me.position.z=-8+age*1.15;me.position.y=Math.abs(Math.sin(age*6))*.06;me.rotation.z=Math.sin(age*6)*.05;flap(me,age,6,.3);aim([5,3,me.position.z+8],[0,.6,me.position.z],6);
+        if(age>3)$('say').textContent='알은 물속에서 숨을 못 쉬어, 모래에 낳아야 해요'}
+      else{me.rotation.z=0;me.rotation.y+=(Math.PI-me.rotation.y)*dt*2;flap(me,age,2,.08);aim([4,5,10],[0,.5,.3],6);$('say').textContent=`${iga(save.name)} 태어난 해변에서 알을 낳아요 🥚`;eggs.forEach((e,i)=>e.visible=age>8+i*.4)}
+    }else{
+      scenery(s,dt);const a=age*.7;me.position.set(Math.cos(a)*1.8,Math.sin(a)*1.2,0);mate.position.set(-me.position.x,-me.position.y,0);me.rotation.y=-a;mate.rotation.y=-a+Math.PI;flap(me,time,5,.4);flap(mate,time,5,.4);
+      if(age>4)$('say').textContent='수컷은 해변에 오르지 않고, 바다에서 짝을 만나요 💕';
+    }
+    if(!shown&&age>12){shown=true;const stars=1+!save.bag+!save.hurt;
       $('bt').innerHTML=`<div class="panel"><div class="title">끝</div><div style="font-size:34px">${'⭐'.repeat(stars)}</div>
-      <p>행복한 거북이 <b>${save.turtles}마리</b><br>치운 쓰레기 ${save.cleaned}개 · 구한 친구 ${save.rescued}번 · 먹이 ${save.fed}번</p><small>⭐ 완주 ${save.bag?'☆':'⭐'} 비닐 안 주기 ${save.hurt?'☆':'⭐'} 다치지 않게 구조</small>
+      <p><b>${esc(save.name)}</b>의 긴 여행이 끝났어요<br>먹이 ${save.fed}번 · 청소 ${save.cleaned}개<br>천적 ${save.shooed}번 물리침 · 구조 ${save.freed}번</p><small>⭐ 완주 ${save.bag?'☆':'⭐'} 비닐 안 먹기 ${save.hurt?'☆':'⭐'} 한 번도 안 다치기</small>
       <button class="go" id="again">처음부터 다시</button></div>`;$('again').onclick=()=>show('title')}
   }};
 },
@@ -252,140 +328,157 @@ clean(){
   ui.innerHTML=`<div class="top"><span class="bubble" id="say">🗑️ 쓰레기를 눌러 치워 주세요 8</span></div><div class="bottom" id="bt"></div>`;
   let left=8;const gone=[];
   return{scene:s,down(e){const o=pick(e,trash.filter(t=>!gone.includes(t)));if(!o)return;gone.push(o);save.cleaned++;clickPop(e,'✨');left--;$('say').textContent=left?`🗑️ 남은 쓰레기 ${left}`:'✨ 깨끗해졌어요!';
-      if(!left){$('bt').innerHTML='<button class="go" id="n">▶ 첫걸음 보기</button>';$('n').onclick=()=>show('walk')}},
+      if(!left){$('bt').innerHTML='<button class="go" id="n">▶ 첫걸음 돕기</button>';$('n').onclick=()=>show('walk')}},
     tick(dt){gone.forEach(o=>{o.position.y+=dt*6;o.rotation.y+=dt*9;o.scale.multiplyScalar(1-dt*3)})}};
 },
-/* 4. 바다로 걸어가는 영상 */
+/* 4. 첫걸음: 천적 쫓기 */
 walk(){
   const s=stage('#ff9e7d','#ffe3a8');beach(s);
-  const kids=save.sex.map((sex,i)=>{const t=turtle(s,{sex});t.scale.setScalar(.5);t.position.set((i%3-1)*1.6+rnd(-.3,.3),0,4+(i/3|0)*1.8);t.rotation.y=Math.PI;return t});
-  ui.innerHTML=`<div class="bottom"><span class="bubble" id="say">영차, 영차…</span><br><button id="skip">건너뛰기 ⏭</button></div>`;
-  for(const p of['top:0','bottom:0']){const d=document.createElement('div');d.className='film';d.style.cssText=p;document.body.append(d)}
-  $('skip').onclick=()=>show('sea');
-  let age=0;
-  return{scene:s,tick(dt){
-    age+=dt;
-    kids.forEach((t,i)=>{t.position.z-=dt*(1.3+(i%3)*.12);const wet=t.position.z<-9;t.position.y=wet?Math.sin(age*3+i)*.08-.2:Math.abs(Math.sin(age*9+i))*.07;t.rotation.z=wet?0:Math.sin(age*9+i)*.09;flap(t,age,wet?5:9,.35)});
-    const z=kids[1].position.z;
-    if(age<4)aim([3.5,2.2,z-4],[0,.5,z+.5],4);else if(age<8)aim([4,2.2,z+6],[0,.5,z-3],5);else aim([0,3.2,z+10],[0,.5,z-5],7);
-    if(age>8)$('say').textContent='바다야, 안녕! 🌊';
-    if(age>12)show('sea')
-  }};
+  const kids=save.sex.map((sex,i)=>{const t=turtle(s,{sex});t.scale.setScalar(.42);t.position.set((i%3-1)*1.7,0,4+(i/3|0)*1.6);t.rotation.y=Math.PI;t.userData.hide=0;return t});
+  const foes=[];let age=0,next=1.5,made=0,shooed=0,done=false;
+  const TOTAL=8;
+  const spawn=()=>{const bird=made%2===1,g=predator(s,bird?'bird':'crab'),t=kids[(made*5)%6],side=made%4<2?-1:1;
+    g.position.set(side*4.5,bird?5:0,t.position.z-rnd(1,3));g.userData={...g.userData,t,bird,flee:false};foes.push(g);made++};
+  ui.innerHTML=`<div class="top"><span class="bubble" id="say">🦀 게와 갈매기를 눌러 쫓아 주세요!</span></div><div class="bottom" id="bt"></div>`;
+  aim([0,9,11],[0,0,-.5],8);
+  return{scene:s,down(e){const f=pick(e,foes.filter(f=>!f.userData.flee));if(f){f.userData.flee=true;shooed++;clickPop(e,'💨')}},
+    tick(dt){
+      age+=dt;next-=dt;
+      if(made<TOTAL&&next<0){spawn();next=2.2}
+      kids.forEach((t,i)=>{const u=t.userData;u.hide-=dt;u.head.scale.setScalar(u.hide>0?.35:1);
+        if(u.hide<=0)t.position.z-=dt*(.5+(i%3)*.04);
+        const wet=t.position.z<-9;if(wet)t.position.z=-9.5;t.position.y=wet?-.15:Math.abs(Math.sin(age*8+i))*.06;flap(t,age,wet?4:8,.35)});
+      foes.forEach(f=>{const u=f.userData;f.rotation.z=Math.sin(age*12)*.1;
+        if(u.bird)f.children.forEach((c,i)=>{if(c.userData.wing)c.rotation.z=c.userData.wing*Math.sin(age*14)*.6});
+        if(u.flee){f.position.x+=Math.sign(f.position.x||1)*dt*9;f.position.y+=u.bird?dt*5:0;return}
+        const to=u.t.position.clone();to.y+=.3;const d=to.sub(f.position),l=d.length();
+        if(l<.7){u.flee=true;u.t.userData.hide=1.8;save.hurt++;$('say').textContent='앗! 놀라서 등껍질에 숨었어요'}
+        else f.position.addScaledVector(d.normalize(),dt*(u.bird?2:1.3));
+        if(!u.bird)f.lookAt(u.t.position.x,f.position.y,u.t.position.z)});
+      if(!done&&kids.every(t=>t.position.z<=-9)){done=true;$('say').textContent='🌊 모두 바다에 도착했어요!';$('bt').innerHTML='<button class="go" id="n">따라 들어가기</button>';$('n').onclick=()=>show('choose')}
+    }};
 },
-/* 5. 바닷속 */
+/* 5. 돌볼 거북 고르기 */
+choose(){
+  const s=underwater(0);
+  const kids=save.sex.map((sex,i)=>{const t=turtle(s,{sex});t.scale.setScalar(.55);t.position.set((i%3-1)*2.2,2-(i/3|0)*2.6,0);t.userData.base=t.position.y;return t});
+  aim([0,.5,15],[0,0,0],7.6);
+  let sel=null;
+  ui.innerHTML=`<div class="top"><span class="bubble">바다거북은 대부분 혼자 살아요</span><br><span class="bubble" id="say">돌볼 거북이를 한 마리 눌러 주세요 👆</span></div><div class="bottom" id="bt"></div>`;
+  return{scene:s,down(e){const t=pick(e,kids);if(!t)return;sel=t;const i=kids.indexOf(t),sex=save.sex[i];clickPop(e,'💗');
+      $('say').textContent=sex==='f'?'🎀 암컷 거북이에요':'🎀 수컷 거북이에요';
+      if(!$('nm')){$('bt').innerHTML=`<div class="panel">이름을 지어 주세요<input id="nm" maxlength="8" placeholder="예: 초코" autocomplete="off"><button class="go" id="ok">이 거북이 돌보기</button></div>`}
+      $('ok').onclick=()=>{save.name=$('nm').value.trim()||'초코';save.me=save.sex[kids.indexOf(sel)];save.stage=0;save.p=0;save.n=0;show('sea')}},
+    tick(){kids.forEach((t,i)=>{const on=t===sel;t.position.y=t.userData.base+Math.sin(time*1.5+i)*.12;t.scale.setScalar(on?.75:.55);t.rotation.y=on?Math.sin(time*2)*.3:Math.sin(time*.7+i)*.4;flap(t,time,on?8:3.5,.4)})}};
+},
+/* 6. 바다: 단계별 임무 */
 sea(){
-  const s=stage('#8fe6e6','#14507a');s.fog=new T.Fog(0x2a7f9e,18,45);
-  ground(s,0xe8d59c,-5);
-  const weeds=[],bubbles=[],food=[];
-  for(let i=0;i<34;i++){const x=rnd(-9,9),z=rnd(-9,2),c=[0x5fc47a,0x43a86b,0x8fd46a][i%3];const g=grp(s,x,-5,z);for(let j=0;j<5;j++)ball(g,c,Math.sin(j)*.12,j*.42+.2,0,.13,.32,.06);weeds.push(g)}
-  for(let i=0;i<18;i++){const x=rnd(-8,8),z=rnd(-8,0),c=[0xff8fa3,0xffb35c,0xb794e8][i%3];const g=grp(s,x,-5,z,rnd(.6,1.3));for(let j=-2;j<=2;j++){const b=mesh(new T.CylinderGeometry(.09,.14,1.3,8),c,g,j*.25,.6,0);b.rotation.z=-j*.28;ball(g,c,j*.44,1.2,0,.17)}}
-  for(const [x,z] of[[-4,-3],[4,-4],[0,-7]])ball(s,0x8a9aa8,x,-4.7,z,1.8,1.1,1.3);
-  for(let i=0;i<50;i++){const b=ball(s,M(0xffffff,{transparent:true,opacity:.35,emissive:0x447788}),rnd(-7,7),rnd(-5,8),rnd(-6,3),rnd(.04,.14));b.castShadow=false;bubbles.push(b)}
-  const fish=Array.from({length:9},(_,i)=>{const g=grp(s,rnd(-8,8),rnd(-2,5),rnd(-9,-4),.6),c=[0xffa65c,0xffdd57,0xff8fb0][i%3];ball(g,c,0,0,0,.6,.42,.25);mesh(new T.ConeGeometry(.35,.5,12),c,g,-.75,0,0).rotation.z=-1.57;ball(g,0x222222,.33,.1,.22,.08);return g});
-  const D=DAYS[save.day],q=save.q;q.trash??=0;q.feed??=0;
-  const kids=[];
-  const grow=.45+save.day*.11;
-  for(let i=0;i<Math.min(save.turtles,10);i++){const t=turtle(s,{sex:save.sex[i%save.sex.length]||(i%2?'f':'m')});t.position.set(rnd(-2.5,2.5),rnd(-2,3),rnd(-3,1));t.scale.setScalar(grow);t.userData.goal=t.position.clone();t.userData.wait=0;kids.push(t)}
-  const junk=[],gone=[];
-  for(let i=q.trash;i<D.trash;i++){const g=grp(s,rnd(-2.6,2.6),rnd(-3.6,3.6),rnd(.5,2.5));const k=i%3;
-    if(k===0){mesh(new T.CylinderGeometry(.22,.22,.75,14),M(0x9fe0ff,{transparent:true,opacity:.8}),g);mesh(new T.CylinderGeometry(.1,.1,.18,10),0x3b82d6,g,0,.45,0)}
-    else if(k===1){ball(g,M(0xffffff,{transparent:true,opacity:.75}),0,0,0,.38,.45,.2);for(const x of[-1,1])mesh(new T.TorusGeometry(.13,.04,8,14),0xffffff,g,x*.18,.46,0)}
-    else mesh(new T.CylinderGeometry(.25,.25,.55,16),M(0xe85a4f,{metalness:.3,roughness:.3}),g);
-    ball(g,M(0xffffff,{transparent:true,opacity:0,depthWrite:false}),0,0,0,.65);g.rotation.z=rnd(-1,1);g.userData.y=g.position.y;junk.push(g)}
-  aim([0,2,15],[0,0,0],7.5);
-  let night=false,alert=null,age=0,zt=0;
+  const S=STAGES[save.stage],kind=S.plan[save.p],s=underwater(save.stage);
+  const me=myTurtle(s,save.stage);me.position.set(0,-.5,0);
+  const goal=me.position.clone();
+  let night=false,age=0,hide=0,foe=null,spot=null,spawnT=0,hp=0,finished=false,zt=0;
+  const items=[],timers=[];
+  aim([0,.5,15],[0,0,0],7.5);
   ui.innerHTML=`<div class="top"><span class="bubble" id="hud"></span><br><span class="bubble" id="say"></span></div><div class="bottom" id="bt"></div>`;
   const say=t=>$('say').textContent=t;
-  const ready=()=>q.trash>=D.trash&&q.feed>=D.feed&&(!D.net||q.net)&&(!D.straw||q.straw);
-  const hud=()=>{const c=(ok,t)=>`${ok?'✅':'⬜'} ${t}`;$('hud').innerHTML=`<b>${D.title}</b> · 🐢${save.turtles}<br><small>${c(q.trash>=D.trash,`바다 청소 ${q.trash}/${D.trash}`)} &nbsp; ${c(q.feed>=D.feed,`먹이 ${Math.min(q.feed,D.feed)}/${D.feed}`)}${D.net?' &nbsp; '+c(q.net,'그물 구조'):''}${D.straw?' &nbsp; '+c(q.straw,'빨대 구조'):''}</small>`};
-  const FOODS={weed:['🌿','해초','푸른바다거북이 즐겨 먹어요'],jelly:['🪼','해파리','떠다니는 어린 시절의 간식이에요'],shrimp:['🦐','새우','쑥쑥 크는 아기에게 좋아요'],bag:['🛍️','비닐','']};
-  const drop=k=>{
-    if(k==='bag'){save.bag++;say('🙅 앗! 비닐은 해파리처럼 보여도 먹으면 아파요');return}
-    say(FOODS[k][0]+' '+FOODS[k][2]);
-    for(let i=0;i<2;i++){const g=grp(s,rnd(-2.5,2.5),rnd(2.5,4),rnd(-2,1));
-      if(k==='weed')for(let j=0;j<3;j++)ball(g,0x4fbe5c,j*.14-.14,0,0,.08,.4,.04).rotation.z=(j-1)*.5;
-      else if(k==='jelly'){const m=M(0xf3c9ff,{transparent:true,opacity:.8,emissive:0x553366});mesh(new T.SphereGeometry(.3,20,12,0,7,0,1.6),m,g);for(let j=-1;j<=1;j++)mesh(new T.CylinderGeometry(.025,.01,.45,6),m,g,j*.14,-.22,0)}
-      else{mesh(new T.TorusGeometry(.2,.09,10,20,4),0xff8f6a,g);ball(g,0x222222,.2,.05,.08,.035)}
-      food.push(g)}
-  };
-  const menu=()=>{
-    if(night)return;
-    $('bt').innerHTML=(alert?`<button class="go" id="help" style="margin-bottom:10px">${alert==='net'?'🚨 친구가 그물에 걸렸어요! 구하기':'🆘 친구 코에 뭐가 꼈어요! 도와주기'}</button>`:'')+
-      (ready()?`<button class="go" id="sleep">🌙 ${save.day<3?'재우고 다음 날로':'마지막 밤 재우기'}</button>`:`<div class="row">${Object.entries(FOODS).map(([k,f])=>`<button id="f_${k}"><b>${f[0]}</b>${f[1]}</button>`).join('')}</div>`);
-    if(alert)$('help').onclick=()=>show(alert);
-    if(ready())$('sleep').onclick=sleep;else for(const k in FOODS)$('f_'+k).onclick=()=>drop(k);
-  };
-  const sleep=()=>{
-    night=true;kids.forEach(t=>sleeping(t,true));
-    s.userData.hemi.intensity=.7;s.userData.sun.intensity=.35;s.userData.sun.color.set(0x8899ff);
-    s.background.dispose();s.background=stage('#24406e','#070f28').background;s.fog.color.set(0x0c1c3a);
-    say('💤 바위 곁이나 산호 밑에서 쉬어요. 잘 때는 몇 시간이나 숨을 참을 수 있어요');$('bt').innerHTML='';
-    timers.push(setTimeout(()=>{$('bt').innerHTML=`<button class="go" id="next">${save.day<3?'☀️ 아침이 밝았어요':'🌕 어른이 되었어요'}</button>`;$('next').onclick=()=>{if(save.day<3){save.day++;save.q={};show('sea')}else show('ending')}},3500));
-  };
-  const timers=[];
-  const surprise=(kind,delay)=>timers.push(setTimeout(()=>{if(night)return;alert=kind;
-    if(kind==='net'){const d=document.createElement('div');d.className='alarm';document.body.append(d);say('🚨 돌발 상황! 버려진 그물이 내려와요');const n=net(s,3.2);n.position.set(kids[0].position.x,7,kids[0].position.z);trap=n}
-    else say('어? 친구가 힘들어 보여요');menu()},delay));
-  let trap=null;
-  if(D.net&&!q.net)surprise('net',5000);
-  if(D.straw&&!q.straw)surprise('straw',5000);
-  hud();say(q.trash<D.trash?'떠다니는 쓰레기를 눌러 치워 주세요 🧹':'거북이를 누르면 좋아해요');menu();
+  const need=kind==='eat'?S.eat:kind==='clean'?S.trash:FOES[kind]?.hits;
+  const hud=()=>{const pct=(save.p/S.plan.length)*100;
+    $('hud').innerHTML=`<b>${esc(save.name)}</b> · ${S.name} ${S.cm}<span class="bar"><i style="width:${pct}%"></i></span><small>임무 ${save.p+1}/${S.plan.length} · ${TASK[kind]}${need?` ${Math.min(hp,need)}/${need}`:''}</small>`};
+  const next=(label)=>{finished=true;$('bt').innerHTML=`<button class="go" id="n">${label}</button>`;$('n').onclick=()=>{save.p++;show('sea')}};
+  const feed=()=>{const bag=Math.random()<.28,k=bag?'bag':S.foods[Math.random()*S.foods.length|0],g=food(s,k);
+    const side=Math.random()<.5?-1:1;g.position.set(side*4.2,rnd(-3.4,3.2),0);g.userData={k,vx:-side*rnd(.5,1.1),y:g.position.y};items.push(g)};
+  if(kind==='eat')say(`손가락으로 길을 알려 주세요. ${S.foods.map(k=>FOOD[k]).join(' ')}만 먹고 🛍️비닐은 피해요`);
+  if(kind==='clean'){say('떠다니는 쓰레기를 눌러 치워 주세요 🧹');for(let i=0;i<S.trash;i++){const g=trash(s,i);g.position.set(rnd(-2.8,2.8),rnd(-3.4,3.4),rnd(0,1.5));g.userData.y=g.position.y;items.push(g)}}
+  if(FOES[kind]){const F=FOES[kind];foe=predator(s,kind);foe.position.set(4.5,3.5,0);say(`🚨 ${F.name}! 여러 번 눌러 쫓아내세요`);const d=document.createElement('div');d.className='alarm';document.body.append(d)}
+  if(kind==='net'){say('🚨 버려진 그물이 내려와요!');const d=document.createElement('div');d.className='alarm';document.body.append(d);const n=net(s,2.2);n.position.set(0,8,0);spot=n;
+    timers.push(setTimeout(()=>{$('bt').innerHTML='<button class="go" id="n">🕸️ 그물에서 구해 주기</button>';$('n').onclick=()=>show('net')},1800))}
+  if(kind==='straw'){say(`어? ${save.name} 코에 뭔가 꼈어요`);$('bt').innerHTML='<button class="go" id="n">🆘 도와주기</button>';$('n').onclick=()=>show('straw')}
+  if(kind==='sleep'){say('졸려해요. 빛나는 잠자리로 데려다 주세요 ✨');spot=grp(s,-1.9,-3,0);ball(spot,0x6f8f9c,0,-.6,-.5,1.5,.6,1);for(const x of[-.9,0,.9])ball(spot,M(0xfff3a0,{emissive:0xffd84a}),x,.3,.2,.1)}
+  hud();
+  const steer=e=>{ndc.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(ndc,cam);const p=new T.Vector3();if(ray.ray.intersectPlane(PLANE,p))goal.set(clamp(p.x,-3.1,3.1),clamp(p.y,-3.6,3.4),0)};
+  let holding=false;
   return{scene:s,leave(){timers.forEach(clearTimeout)},
-    down(e){if(night)return;const j=pick(e,junk.filter(o=>!gone.includes(o)));
-      if(j){gone.push(j);q.trash++;save.cleaned++;clickPop(e,'✨');hud();if(q.trash>=D.trash){say('✨ 바다가 깨끗해졌어요!');menu()}return}
-      const t=pick(e,kids);if(t){clickPop(e,'💗');t.userData.spin=1}},
+    down(e){if(night||finished)return;
+      if(kind==='clean'){const o=pick(e,items.filter(o=>!o.userData.gone));if(o){o.userData.gone=true;hp++;save.cleaned++;clickPop(e,'✨');hud();if(hp>=need){say('✨ 바다가 깨끗해졌어요!');next('다음 임무')}return}}
+      if(foe){if(pick(e,[foe])){hp++;clickPop(e,'🫧');const away=foe.position.clone().sub(me.position).setLength(1.2);foe.position.add(away);foe.position.x=clamp(foe.position.x,-2.9,2.9);foe.position.y=clamp(foe.position.y,-4,4.2);hud();if(hp>=need){save.shooed++;say(`💪 ${FOES[kind].name}를 물리쳤어요!`);document.querySelector('.alarm')?.remove();next('다음 임무')}}return}
+      holding=true;steer(e);if(pick(e,[me]))clickPop(e,'💗')},
+    move(e){if(holding&&!night)steer(e)},up(){holding=false},
     tick(dt){
-      age+=dt;
-      weeds.forEach((w,i)=>w.rotation.z=Math.sin(time*1.3+i)*.14);
-      bubbles.forEach(b=>{b.position.y+=dt*(.3+b.scale.x*4);if(b.position.y>8)b.position.y=-5});
-      fish.forEach((f,i)=>{f.position.x+=dt*(.8+i%3*.3);if(f.position.x>10)f.position.x=-10});
-      food.forEach(f=>{f.position.y=Math.max(-4.6,f.position.y-dt*.7);f.rotation.y+=dt});
-      junk.forEach((o,i)=>{if(gone.includes(o)){o.position.y+=dt*9;o.scale.multiplyScalar(1-dt*3)}else{o.position.y=o.userData.y+Math.sin(time+i)*.2;o.rotation.y+=dt*.5}});
-      if(trap){const t=kids[0];trap.position.lerp(t.position,dt*2)}
-      zt+=dt;const z=night&&zt>1.4;if(z)zt=0;
-      kids.forEach((t,i)=>{const u=t.userData,p=t.position;
-        if(night){const col=i%3;u.goal.set((col-1)*2.1,-3.9+(i/3|0)*1.5,-(i/3|0)*.8);p.lerp(u.goal,dt*1.2);t.rotation.set(0,(col-1)*-.35,0);u.head.position.y=.82;flap(t,time,1,.06);
-          if(z&&i<6){const v=p.clone().add(new T.Vector3(.5,1,0)).project(cam);clickPop({clientX:(v.x+1)/2*innerWidth,clientY:(1-v.y)/2*innerHeight},'💤')}return}
-        if(trap&&i===0){t.rotation.z=Math.sin(time*18)*.3;flap(t,time,14,.5);return}
-        for(const o of kids)if(o!==t){const a=p.clone().sub(o.position),l=a.length();if(l<1.7)p.addScaledVector(a.normalize(),(1.7-l)*dt*1.5)}
-        let f=null,best=1e9;for(const o of food){const d=o.position.distanceTo(p);if(d<best){best=d;f=o}}
-        if(f){u.goal.copy(f.position)}else{u.wait-=dt;if(u.wait<0||p.distanceTo(u.goal)<.5){u.wait=rnd(3,7);u.goal.set(rnd(-2.8,2.8),rnd(-2.5,3),rnd(-3,2))}}
-        const d=u.goal.clone().sub(p),len=d.length(),sp=f?2.6:.9;
-        if(len>.05){p.addScaledVector(d.normalize(),Math.min(len,sp*dt));const yaw=Math.atan2(d.x,d.z),dy=Math.atan2(Math.sin(yaw-t.rotation.y),Math.cos(yaw-t.rotation.y));t.rotation.y+=dy*Math.min(1,dt*2.5);t.rotation.x+=(-d.y*.5-t.rotation.x)*dt*2}
-        if(u.spin>0){u.spin-=dt;u.body.rotation.z=(1-u.spin)*Math.PI*2}else u.body.rotation.z=0;
-        flap(t,time,f?8:3.5,.45);
-        if(f&&best<1.1){s.remove(f);food.splice(food.indexOf(f),1);u.spin=1;q.feed++;save.fed++;hud();if(q.feed===D.feed){say('😋 배불러요!');menu()}}
-      });
+      age+=dt;hide-=dt;scenery(s,dt);
+      const u=me.userData,p=me.position;
+      u.head.scale.setScalar(u.headSize*(hide>0?.35:1));
+      if(kind==='eat'&&!finished){spawnT-=dt;if(spawnT<0){feed();spawnT=.9}}
+      if(kind==='eat')for(const g of [...items]){g.position.x+=g.userData.vx*dt;g.position.y=g.userData.y+Math.sin(time*2+g.userData.vx*9)*.15;
+        const near=Math.hypot(g.position.x-p.x,g.position.y-p.y)<.55+S.size*.8;
+        if(near&&!finished){if(g.userData.k==='bag'){save.bag++;hp=Math.max(0,hp-1);say('🤢 비닐을 삼켰어요! 뱉어 내느라 힘이 빠져요')}else{hp++;save.fed++;if(hp>=need){say('😋 배불러요!');next('다음 임무')}}hud()}
+        if(near||Math.abs(g.position.x)>4.6){s.remove(g);items.splice(items.indexOf(g),1)}}
+      if(kind==='clean')items.forEach((o,i)=>{if(o.userData.gone){o.position.y+=dt*9;o.scale.multiplyScalar(1-dt*3)}else{o.position.y=o.userData.y+Math.sin(time+i)*.2;o.rotation.y+=dt*.5}});
+      if(foe){const F=FOES[kind];if(finished){foe.position.x+=dt*9}else{const d=p.clone().sub(foe.position),l=d.length();
+          foe.rotation.y=d.x<0?-Math.PI/2:Math.PI/2;
+          if(l<1.2){save.hurt++;hide=1.5;hp=Math.max(0,hp-1);foe.position.set(foe.position.x<me.position.x?-3:3,rnd(2.5,4.2),0);say('앗! 등껍질에 숨었어요. 더 빨리 눌러요');hud()}
+          else foe.position.addScaledVector(d.normalize(),dt*F.speed)}
+        foe.userData.tail&&(foe.userData.tail.rotation.y=Math.sin(time*9)*.4);foe.children.forEach(c=>{if(c.userData.wing)c.rotation.z=c.userData.wing*Math.sin(time*14)*.6})}
+      if(kind==='net'){spot.position.lerp(p,dt*1.5)}
+      if(kind==='sleep'){
+        if(!night&&p.distanceTo(spot.position.clone().setY(spot.position.y+.4))<1.1){night=true;holding=false;sleeping(me,true);
+          s.userData.hemi.intensity=.7;s.userData.sun.intensity=.35;s.userData.sun.color.set(0x8899ff);s.background.dispose();s.background=stage('#24406e','#070f28').background;s.fog.color.set(0x0c1c3a);
+          say('💤 바위 곁에서 쉬어요. 자는 동안은 숨을 몇 시간 참기도 해요');
+          timers.push(setTimeout(()=>{$('bt').innerHTML=`<button class="go" id="n">☀️ 푹 자고 일어났어요</button>`;$('n').onclick=()=>show('grow')},4500))}
+        if(night){goal.set(spot.position.x,spot.position.y+.4,0);zt+=dt;if(zt>1.3){zt=0;const v=p.clone().add(new T.Vector3(.6,1,0)).project(cam);clickPop({clientX:(v.x+1)/2*innerWidth,clientY:(1-v.y)/2*innerHeight},'💤')}}}
+      const d=goal.clone().sub(p),len=d.length();
+      if(kind==='net'){me.rotation.z=Math.sin(time*16)*.25;flap(me,time,13,.5)}
+      else{if(len>.05&&hide<=0){p.addScaledVector(d.normalize(),Math.min(len,(2.2+save.stage*.3)*dt));const yaw=Math.abs(d.x)<.2?0:Math.sign(d.x)*1.15;me.rotation.y+=(yaw-me.rotation.y)*Math.min(1,dt*4);me.rotation.x+=(-d.y*.4-me.rotation.x)*dt*3}
+        else{me.rotation.x*=1-dt*2;me.rotation.y+=(Math.sin(time*.6)*.4-me.rotation.y)*dt}
+        flap(me,time,night?1:len>.3?7:3,night?.06:.45)}
     }};
+
+},
+/* 성장 */
+grow(){
+  const from=save.stage,to=from+1,s=underwater(from);
+  const me=myTurtle(s,to),old=myTurtle(s,from);old.position.set(0,0,0);
+  const sp=Array.from({length:24},()=>ball(s,M(0xfff3a0,{emissive:0xffd84a}),0,0,0,.09));
+  aim([0,.5,14],[0,0,0],6.5);
+  ui.innerHTML=`<div class="top"><span class="bubble" id="say">${esc(save.name)}에게 무슨 일이…</span></div><div class="bottom" id="bt"></div>`;
+  let age=0,shown=false;
+  const a=STAGES[from].size,b=sizeOf(to);
+  return{scene:s,tick(dt){
+    age+=dt;scenery(s,dt);const k=clamp((age-1)/2.5,0,1);
+    old.visible=k<.5;me.visible=k>=.5;const sc=a+(b-a)*k;old.scale.setScalar(sc);me.scale.setScalar(sc);
+    for(const t of[old,me]){t.rotation.y=age<4?age*3:Math.sin(time)*.5;flap(t,time,4,.4)}
+    sp.forEach((o,i)=>{const r=1+((age*1.5+i*.13)%2)*1.8,an=i*2.4;o.position.set(Math.cos(an)*r,Math.sin(an)*r,.5);o.visible=age>1&&age<4.5});
+    if(!shown&&age>4){shown=true;save.stage=to;save.p=0;const n=STAGES[to];$('say').textContent='🎉 쑥쑥 자랐어요!';
+      $('bt').innerHTML=`<div class="panel"><b style="font-size:24px">${esc(save.name)} · ${n?n.name:'어른 거북'}</b><p>${STAGES[from].cm} → ${n?n.cm:'약 1m'}<br><small>${n?n.story:'이제 어른이에요. 고향 바다가 생각나요'}</small></p><button class="go" id="n">${n?n.place+'(으)로':'고향으로 떠나기'}</button></div>`;
+      $('n').onclick=()=>show(n?'sea':'ending')}
+  }};
 },
 /* 그물 탈출 */
 net(){
-  const s=stage('#7fd3dc','#1b5f86');
-  const t=turtle(s,{sex:save.sex[0]});t.rotation.y=.45;
+  const s=underwater(save.stage);
+  const t=myTurtle(s,save.stage);t.scale.setScalar(1);t.rotation.y=.45;
   const n=net(s,2.5);n.position.set(0,.6,.3);
-  const knots=[[-1.9,1.2,1.5],[1.8,1.5,1.4],[-1.4,-.4,2.2],[1.6,-.2,2.3],[0,2.3,1.6],[.1,.1,2.9]].map(([x,y,z])=>{const g=grp(s,x,y,z);ball(g,M(0xffd34d,{emissive:0xcc8800}),0,0,0,.22);ball(g,M(0xffffff,{transparent:true,opacity:0,depthWrite:false}),0,0,0,.5);return g});
+  const knots=[[-1.9,1.2,1.5],[1.8,1.5,1.4],[-1.4,-.4,2.2],[1.6,-.2,2.3],[0,2.3,1.6],[.1,.1,2.9],[-.8,1.6,2.2],[.9,.9,2.6]].slice(0,5+save.stage).map(([x,y,z])=>{const g=grp(s,x,y,z);ball(g,M(0xffd34d,{emissive:0xcc8800}),0,0,0,.2);ball(g,M(0xffffff,{transparent:true,opacity:0,depthWrite:false}),0,0,0,.45);return g});
   aim([0,2,12],[0,.6,.5],5.4);
   ui.innerHTML=`<div class="top"><span class="bubble" id="say">✂️ 빛나는 매듭을 눌러 잘라 주세요</span><br><span class="bubble">숨 쉬러 올라가야 해요<span class="bar"><i id="air" style="width:100%;background:#4fb8ff"></i></span></span></div><div class="bottom" id="bt"></div>`;
-  let air=20,free=false,left=knots.length;
+  let air=15,free=false,left=knots.length;
   return{scene:s,down(e){if(free||air<=0)return;const k=pick(e,knots.filter(o=>o.visible));if(!k)return;k.visible=false;left--;clickPop(e,'✂️');n.scale.multiplyScalar(1.05);
-      if(!left){free=true;save.q.net=1;save.rescued++;save.turtles++;$('say').textContent='💚 탈출 성공! 새 친구가 되었어요';$('bt').innerHTML='<button class="go" id="n">바다로 돌아가기</button>';$('n').onclick=()=>show('sea')}},
+      if(!left){free=true;save.freed++;save.p++;$('say').textContent=`💚 ${save.name} 탈출 성공!`;$('bt').innerHTML='<button class="go" id="n">바다로 돌아가기</button>';$('n').onclick=()=>show('sea')}},
     tick(dt){
-      if(free){n.position.y-=dt*4;n.rotation.z+=dt;t.position.y+=(1.2-t.position.y)*dt*2;flap(t,time,7,.45);return}
-      air-=dt;$('air').style.width=Math.max(0,air*5)+'%';
-      t.position.x=Math.sin(time*14)*.05;flap(t,time,12,.25);sleeping(t,air<7);
+      if(free){n.position.y-=dt*4;n.rotation.z+=dt;flap(t,time,7,.45);return}
+      air-=dt;$('air').style.width=Math.max(0,air/15*100)+'%';
+      t.position.x=Math.sin(time*14)*.05;flap(t,time,12,.25);sleeping(t,air<5);
       knots.forEach((k,i)=>k.scale.setScalar(1+Math.sin(time*6+i)*.15));
       if(air<=0&&!$('retry')){save.hurt++;$('say').textContent='숨이 차요! 다시 해 볼까요?';$('bt').innerHTML='<button class="go" id="retry">다시 구하기</button>';$('retry').onclick=()=>show('net')}
     }};
 },
 /* 6. 빨대 빼주기 */
 straw(){
-  const s=stage('#a5ecec','#2b7f9d');
-  const t=turtle(s,{});t.rotation.y=.6;t.position.set(-.9,-1.6,-1);
+  const s=underwater(save.stage);
+  const t=myTurtle(s,save.stage);t.scale.setScalar(1);t.rotation.y=.6;t.position.set(-.9,-1.6,-1);
   const head=t.userData.head;
   const st=grp(head,.1,-.02,.64);st.rotation.set(-.1,.3,0);
   const tube=grp(st);for(let i=0;i<8;i++)mesh(new T.CylinderGeometry(.055,.055,.14,12),i%2?0xffffff:0xff4f5e,tube,0,0,i*.14-.18).rotation.x=Math.PI/2;
   ball(tube,M(0xffffff,{transparent:true,opacity:0}),0,0,.7,.45);
-  for(let i=0;i<25;i++)ball(s,M(0xffffff,{transparent:true,opacity:.35}),rnd(-6,6),rnd(-4,7),rnd(-7,-3),rnd(.05,.18));
   aim([.2,.7,9],[.2,-.6,0],3.8);
   ui.innerHTML=`<div class="top"><span class="bubble">🩺 구조대원이 되었어요</span><br><span class="bubble" id="say">빨대를 잡고 천천히 당겨 주세요 👇</span></div><div class="bottom" id="bt"><span class="bubble"><span class="bar"><i id="pg" style="width:0"></i></span></span></div>`;
   let drag=null,pull=0,ouch=0,done=false;
@@ -396,7 +489,7 @@ straw(){
       if(speed>1.4){save.hurt++;ouch=1;pull=Math.max(0,pull-.2);stop();$('say').textContent='아야! 😣 더 천천히…'}
       else{pull=clamp(pull+d/500,0,1);drag={x:e.clientX,y:e.clientY,t:now};$('say').textContent='좋아요, 살살… 🤏'}
       $('pg').style.width=pull*100+'%';
-      if(pull>=1){done=true;stop();save.q.straw=1;save.rescued++;save.turtles++;$('say').textContent='💚 빠졌어요! 이제 숨쉬기 편해요';$('bt').innerHTML='<button class="go" id="n">친구와 함께 바다로</button>';$('n').onclick=()=>show('sea')}},
+      if(pull>=1){done=true;stop();save.freed++;save.p++;$('say').textContent='💚 빠졌어요! 이제 숨쉬기 편해요';$('bt').innerHTML='<button class="go" id="n">바다로 돌아가기</button>';$('n').onclick=()=>show('sea')}},
     up:stop,
     tick(dt){
       tube.position.z=pull*.55;if(done){tube.position.z+=ouch;ouch+=dt*3;st.visible=ouch<3}else ouch=Math.max(0,ouch-dt*2);
@@ -407,8 +500,8 @@ straw(){
 
 const clock=new T.Clock();
 function start(data){
-  if(data?.save?.q)save=data.save;
-  show(data?.save?.q&&['nest','clean','sea'].includes(data.scene)?data.scene:'title');
+  if(data?.save&&'stage' in data.save)save=data.save;
+  show(save.name&&save.stage<4&&data?.scene?'sea':'title');
   R.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());time+=dt;cur.tick?.(dt);R.render(scene,cam)});
 }
 const _show=show;
