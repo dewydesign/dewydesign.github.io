@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>다시, 그 해변으로 (작동 초안)</title>
+<meta name="claude:search" content="바다거북의 일생을 다섯 장으로 따라가는 육성·환경 게임의 작동 초안. 둥지 온도 맞추기, 불빛 끄기, 해파리와 비닐 구별, 구조, 산란을 눌러 가며 해 볼 수 있다. 그림 대신 이모지를 쓴 시안.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#dff1f4;color:#33413f;font:16px/1.5 system-ui,sans-serif;word-break:keep-all}
+main{max-width:420px;margin:auto;padding:14px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px}
+button{font:inherit;border:0;border-radius:14px;background:#fff;color:inherit;padding:10px;box-shadow:0 3px 0 #b7d3d6;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+nav button{padding:6px 0;font-size:13px}
+nav .on{background:#2f8f86;color:#fff}
+.card{background:#fffdf7;border-radius:20px;padding:16px}
+h1{font-size:19px;margin:0 0 4px}
+p{margin:6px 0}
+.sub{font-size:14px;color:#6b7a77}
+.scene{position:relative;height:250px;border-radius:16px;overflow:hidden;margin:10px 0;background:#f6ddab}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
+.big{width:100%;background:#2f8f86;color:#fff;margin-top:10px}
+.item{position:absolute;font-size:38px;background:none;box-shadow:none;padding:4px}
+.fact{background:#e7f5e4;border-radius:14px;padding:12px;margin-top:10px;font-size:14px}
+.gauge{height:14px;border-radius:9px;background:linear-gradient(90deg,#6db7ff 0 25%,#8ed081 25% 70%,#ff8b6a 70%);position:relative;margin:8px 0}
+.gauge i{position:absolute;top:-4px;width:6px;height:22px;background:#33413f;border-radius:4px}
+.days{display:grid;grid-template-columns:repeat(15,1fr);gap:2px}.days b{height:8px;background:#ddd;border-radius:2px}
+.days b.k{background:#ffd76a}.days b.d{background:#2f8f86}
+</style>
+</head>
+<body>
+<main>
+<nav id="nav"></nav>
+<div class="card" id="c"></div>
+<p class="sub">작동 방식을 보는 초안이라 그림은 이모지로 대신했어요. 위 번호를 누르면 원하는 장으로 바로 갈 수 있어요.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),c=$('c');
+let ch=0,timer,save={male:null,found:0,healthy:null,friend:false,gen:1};
+const names=['알','부화','바다','구조','귀향'];
+function go(n){clearInterval(timer);ch=n;$('nav').innerHTML=names.map((t,i)=>`<button class="${i===n?'on':''}" onclick="go(${i})">${i+1}. ${t}</button>`).join('');[egg,hatch,drift,rescue,home][n]()}
+function done(msg,fact,next){clearInterval(timer);c.insertAdjacentHTML('beforeend',`<div class="fact"><b>${msg}</b><p>📘 ${fact}</p></div><button class="big" id="nx">${next===0?'다음 세대 시작':'다음 장으로'}</button>`);$('nx').onclick=()=>go(next);$('nx').scrollIntoView({block:'nearest'})}
+
+/* 1. 둥지 온도 */
+function egg(){
+ let t=29.8,turn=0,shade=4,water=4,sum=0,n=0;
+ const heat=[0,.3,.2,.4,.3,.5,.9,.4,.8,.3,.5,.2,-.2,.3,0];
+ c.innerHTML=`<h1>1장. 모래 속 알</h1><p class="sub">한 번 누를 때마다 4일이 지나요. <b>노란 기간</b>의 평균 온도가 암수를 정해요. 목표는 수컷 35~65%.</p>
+ <div class="days" id="days"></div><div class="scene" style="height:120px;text-align:center;font-size:46px;padding-top:24px" id="sc"></div>
+ <div id="info"></div><div class="gauge"><i id="pin"></i></div>
+ <div class="row"><button id="b1"></button><button id="b2"></button><button id="b3">그냥 두기</button></div><div id="end"></div>`;
+ const draw=()=>{
+  $('days').innerHTML=Array.from({length:15},(_,i)=>`<b class="${i<turn?'d':i>=5&&i<10?'k':''}"></b>`).join('');
+  $('sc').textContent=(t>30?'🔥':t<27.5?'❄️':'⛅')+' 🥚🥚🥚';
+  const next=heat[turn]||0;
+  $('info').innerHTML=`<b>${turn*4}일째 · 모래 ${t.toFixed(1)}°C</b><br><span class="sub">${turn>=15?'부화!':next>.6?'⚠️ 내일부터 폭염 예보':next>0?'일기예보: 더워져요':'일기예보: 선선해요'}</span>`;
+  $('pin').style.left=Math.max(0,Math.min(98,(t-26)/6*100))+'%';
+  $('b1').textContent=`⛱ 그늘막 -0.8° (${shade})`;$('b2').textContent=`💧 물 뿌리기 -0.5° (${water})`;
+  $('b1').disabled=!shade||turn>=15;$('b2').disabled=!water||turn>=15;$('b3').disabled=turn>=15;
+ };
+ const step=d=>{
+  t=Math.max(26,Math.min(32,t+d+heat[turn]));if(turn>=5&&turn<10){sum+=t;n++}turn++;draw();
+  if(turn<15)return;
+  const avg=sum/n,male=Math.round(Math.max(0,Math.min(1,(31-avg)/3.4))*100);save.male=male;
+  done(`수컷 ${male}% · 암컷 ${100-male}% (평균 ${avg.toFixed(1)}°C) ${male>=35&&male<=65?'🎉 균형 성공!':male<35?'암컷 쪽으로 치우쳤어요':'수컷 쪽으로 치우쳤어요'}`,'바다거북은 약 29°C를 기준으로 더우면 암컷, 서늘하면 수컷이 많이 태어나요.',1);
+ };
+ $('b1').onclick=()=>{shade--;step(-.8)};$('b2').onclick=()=>{water--;step(-.5)};$('b3').onclick=()=>step(0);draw();
+}
+
+/* 2. 불빛 끄기 */
+function hatch(){
+ let on=[1,1,1,1,1],sec=12,safe=0,lost=0;
+ c.innerHTML=`<h1>2장. 첫걸음</h1><p class="sub">아기 거북은 가장 밝은 쪽으로 가요. 마을 불빛 💡을 눌러 끄면 바다로 향해요.</p>
+ <div class="scene" style="background:linear-gradient(#27345a 0 22%,#cdb98a 22% 76%,#2b7d96 76%)" id="sc"></div><b id="info"></b>`;
+ const sc=$('sc');
+ on.forEach((_,i)=>{const b=document.createElement('button');b.className='item';b.textContent='💡';b.style.cssText=`left:${3+i*20}%;top:4px`;b.onclick=()=>{on[i]=0;b.textContent='🌑'};sc.append(b)});
+ const kids=Array.from({length:8},(_,i)=>{const e=document.createElement('span');e.className='item';e.textContent='🐢';sc.append(e);return{e,x:8+i*11,y:45+i%3*5,end:false}});
+ timer=setInterval(()=>{
+  sec-=.25;const lit=on.filter(Boolean).length;
+  kids.forEach((k,i)=>{if(k.end)return;k.y+=i%5<lit?-1.3:2.2;k.e.style.left=k.x+'%';k.e.style.top=k.y+'%';
+   if(k.y>76){k.end=true;safe++;k.e.textContent='🌊'}else if(k.y<16){k.end=true;lost++;k.e.textContent='❓'}});
+  $('info').textContent=`바다 도착 ${safe} · 길 잃음 ${lost}`;
+  if(sec<=0||safe+lost===8){save.found=safe;done(`8마리 중 ${safe}마리가 바다에 도착했어요`,'해변의 인공 불빛은 새끼 거북이 바다 대신 육지로 가게 만들어요.',2)}
+ },250);
+}
+
+/* 3. 해파리와 비닐 */
+function drift(){
+ let eat=0,bad=0,life=0;
+ c.innerHTML=`<h1>3장. 떠도는 시절</h1><p class="sub">해파리만 눌러서 먹어요. 비닐봉지는 비슷하게 생겼지만 꼬리 촉수가 없고 손잡이가 있어요.</p>
+ <div class="scene" style="background:linear-gradient(#7fd3dc,#1f6f93)" id="sc"><span class="item" style="left:42%;bottom:4px">🐢</span></div><b id="info">해파리 0/6 · 비닐 0/3</b>`;
+ const jelly='<svg width="44" height="52" viewBox="0 0 44 52"><path d="M4 24Q4 4 22 4T40 24Z" fill="#f6d9ff" opacity=".85"/><path d="M11 25q-6 10 1 22M22 25q6 12-1 25M33 25q-5 10 2 21" stroke="#f6d9ff" stroke-width="3" fill="none"/></svg>';
+ const bag='<svg width="44" height="52" viewBox="0 0 44 52"><path d="M6 16l7-12 5 12h8l5-12 7 12-3 30-13-5-13 5Z" fill="#f4f0ff" opacity=".8"/></svg>';
+ const stop=()=>{$('sc').querySelectorAll('button').forEach(b=>b.remove());save.healthy=bad<3;
+  done(bad<3?`해파리 ${eat}마리를 먹고 자랐어요`:'비닐을 먹고 아파요. 구조가 필요해요','바다거북은 물에 뜬 비닐봉지를 해파리로 착각해 삼키기도 해요.',3)};
+ let list=[],tick=0;
+ timer=setInterval(()=>{
+  if(tick++%9===0){const j=Math.random()<.65,b=document.createElement('button');b.className='item';b.innerHTML=j?jelly:bag;b.setAttribute('aria-label',j?'해파리':'비닐봉지');
+   const o={b,y:-60,x:8+Math.random()*72};b.style.left=o.x+'%';b.style.top='-60px';
+   b.onpointerdown=b.onclick=()=>{if(!b.isConnected)return;b.remove();j?eat++:bad++;$('info').textContent=`해파리 ${eat}/6 · 비닐 ${bad}/3`;if(eat>=6||bad>=3)stop()};
+   $('sc').append(b);list.push(o)}
+  list.forEach(o=>{o.y+=6;o.b.style.top=o.y+'px';if(o.y>250)o.b.remove()});
+  list=list.filter(o=>o.b.isConnected);if(tick>=300)stop();
+ },100);
+}
+
+/* 4. 구조 */
+function rescue(){
+ c.innerHTML=`<h1>4장. 위험한 바다</h1><p class="sub">폐그물에 감긴 거북이를 발견했어요.</p>
+ <div class="scene" style="background:#2f86a8;text-align:center;font-size:90px;padding-top:50px" id="sc">🐢🕸️</div><div id="q"></div>`;
+ const ask=(q,opts)=>{$('q').innerHTML=`<p><b>${q}</b></p>`+opts.map((o,i)=>`<button class="big" style="background:#fff;color:inherit" id="o${i}">${o[0]}</button>`).join('')+'<p class="sub" id="why"></p>';opts.forEach((o,i)=>$('o'+i).onclick=o[1])};
+ const wrong=m=>()=>$('why').textContent='❌ '+m;
+ ask('가장 먼저 무엇을 할까요?',[['그물을 힘껏 잡아당긴다',wrong('상처가 더 깊어져요.')],['구조센터에 신고한다',()=>{
+  $('sc').textContent='🚑🐢';let care=0;
+  ask('구조센터에서 3번 돌봐 주세요',[['✂️ 그물 자르기 → 🩹 치료 → 🥬 먹이',e=>{care++;$('sc').textContent=['✂️🐢','🩹🐢','🥬🐢'][care-1];e.target.textContent=`돌보기 ${care}/3`;if(care===3){
+   ask('다 나았어요!',[['🌊 바다로 돌려보내기',()=>{$('sc').textContent='🌊🐢💚';$('q').innerHTML='';save.friend=true;done('친구 거북을 구했어요. 귀향길에 다시 만나요','다친 거북을 발견하면 직접 처치하지 말고 구조 기관에 알려야 해요.',4)}]])}}]])
+ }],['집에 데려가 키운다',wrong('바다거북은 보호종이라 전문 기관이 돌봐야 해요.')]]);
+}
+
+/* 5. 귀향 */
+function home(){
+ const bal=save.male===null?50:save.male,score=Math.max(1,Math.round((save.found||4)*(1-Math.abs(bal-50)/100)+(save.friend?2:0)));
+ c.innerHTML=`<h1>5장. 다시, 그 해변으로</h1><p class="sub">수십 년이 지나 어른이 된 거북이가 태어난 해변에 돌아왔어요. (${save.gen}세대)</p>
+ <div class="scene" style="text-align:center;font-size:54px;padding-top:60px" id="sc">🌙<br>🐢${save.friend?' 🐢':''}</div><button class="big" id="lay">알 낳기</button>`;
+ $('lay').onclick=e=>{e.target.remove();$('sc').innerHTML='<br>🐢 🥚🥚🥚';save.gen++;
+  done(`지금까지의 선택으로 다음 세대 친구가 ${score}마리 돌아왔어요`,'바다거북이 알을 낳을 만큼 자라기까지는 수십 년이 걸려요.',0)};
+}
+go(0);
+</script>
+</body>
+</html>
