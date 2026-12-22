@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>오일파스텔 화방</title>
-<meta name="claude:search" content="오일파스텔(크레파스) 질감을 물리적으로 흉내 낸 그림 그리기 앱. 36색 스틱으로 칠하고, 손가락으로 문지르고, 긁어내고, 지우며 종이 종류와 색을 고른다. 회색 책상 위 도화지와 검은 스틱 상자 모양. Oil pastel drawing and painting app, sketchpad, crayon simulator.">
+<meta name="claude:search" content="오일파스텔(크레파스) 질감을 물리적으로 흉내 낸 그림 그리기 앱. 36색 스틱으로 꾸덕하게 또는 거칠게 칠하고, 손가락으로 문지르고, 긁어내고, 지우며 종이 종류와 색을 고른다. 회색 책상 위 도화지와 검은 스틱 상자 모양. Oil pastel drawing and painting app, sketchpad, crayon simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
 <style>
@@ -32,7 +32,7 @@ main .float{position:absolute;cursor:pointer;border:0;border-radius:22px;height:
 #fit{right:12px;top:12px}
 #panel{background:var(--bar);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 22px;padding:6px 12px}
 #tools{display:flex;gap:2px}
-#tools button{border:0;background:none;border-radius:12px;width:62px;height:54px;padding:0;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap}
+#tools button{letter-spacing:-.03em;border:0;background:none;border-radius:12px;width:62px;height:54px;padding:0;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap}
 #tools button[aria-pressed=true]{background:var(--on);color:var(--onink)}
 .sl{display:flex;align-items:center;gap:9px;font-size:14px;white-space:nowrap}
 .sl input{width:118px;height:44px;margin:0;accent-color:var(--on);touch-action:none}
@@ -108,7 +108,7 @@ fieldset input{position:absolute;opacity:0;inset:0}
    스틱은 표면(P + 왁스)의 튀어나온 곳부터 닿아 왁스를 묻히고, 쌓인 두께에 빛을 비춰 그린다. */
 const $=i=>document.getElementById(i), cv=$('sheet'), cx=cv.getContext('2d');
 const TOOTH={sketch:.85,rough:1.25,canvas:.95,smooth:.5};
-let W,Hh,N,R,G,B,uR,uG,uB,H,P,img,px,kind,paper,tooth;
+let W,Hh,N,R,G,B,uR,uG,uB,H,P,M,img,px,kind,paper,tooth;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
 let seed=7; const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
@@ -131,6 +131,7 @@ function setup(w,h,k,col){
   else{noise(P,2.600,.8);noise(P,4.300,.6);noise(P,9,.3);noise(P,60,.2)}
   let s=0,q=0;for(let i=0;i<N;i+=7){s+=P[i];q+=P[i]*P[i]}const c=N/7,m=s/c,sd=Math.sqrt(q/c-m*m);
   for(let i=0;i<N;i++)P[i]=clamp(.5+(P[i]-m)/sd*.2,0,1)*tooth;
+  M=new Float32Array(N);noise(M,34,.75);noise(M,11,.55); // 흰 틈이 모이는 자리
   undo=[];redo=[];step=null;bytes=0;tw=Math.ceil(W/T);render(0,0,W,Hh);buttons();
 }
 
@@ -146,7 +147,7 @@ function render(x0,y0,x1,y1){
       const sl=P[l]+H[l]*WAX,sr=P[r]+H[r]*WAX,su=P[i+up]+H[i+up]*WAX,sd=P[i+dn]+H[i+dn]*WAX,s=P[i]+h*WAX;
       const g=(sr-sl)+(sd-su), cav=sl+sr+su+sd-4*s;
       let a=h>=.26?1:h/.26;a*=2-a;
-      let k=1+clamp(g*(.13+.17*a)-Math.max(0,cav)*.07*a,-.34,.2)+(P[i]-.5*tooth)*.05+(h>.7?-.03:(.35-h)*.09)*a;
+      let k=1+clamp(g*(.045+.255*a)-(Math.max(0,cav)*.07+Math.max(0,cav-.3)*.3)*a,-.5,.2)+(P[i]-.5*tooth)*(.02+.03*a)+(h>.7?-.03:(.35-h)*.09)*a;
       const sp=a&&g>.3?Math.min(.13,(g-.3)*.16)*a*Math.min(1,h*1.5):0;
       px[o]=((pr+(R[i]-pr)*a)*k+sp)*255;px[o+1]=((pg+(G[i]-pg)*a)*k+sp)*255;px[o+2]=((pb+(B[i]-pb)*a)*k+sp)*255;
     }}
@@ -193,9 +194,9 @@ function mix(a,b,f,km=.45){
 let st=null;
 function begin(tool,col,size,force){
   const side=tool=='side',ra=side?size*2.6:size, n=clamp(Math.round(ra*1.3),8,150);
-  st={tool,side,force,ra,rl:side?size*.55:tool=='scrape'?ra:ra*.9,n,col,rel:new Float32Array(n),c:new Float32Array(n*3),h:new Float32Array(n),ang:null,fresh:true};
+  st={tool,side,force,ra,rl:side?size*.55:tool=='scrape'?ra:tool=='stick'?ra*.72:ra*.9,cut:new Uint8Array(n),n,col,rel:new Float32Array(n),c:new Float32Array(n*3),h:new Float32Array(n),ang:null,fresh:true};
   if(tool=='scrape'){st.ra=st.rl=Math.max(2.200,size*.2)}
-  let v=0;for(let i=0;i<n;i++){v=v*.55+(rnd()*2-1)*.7;st.rel[i]=v;st.c.set(col,i*3)}
+  let v=0;for(let i=0;i<n;i++){v=v*.55+(rnd()*2-1)*.7;st.rel[i]=v;const q=1+(rnd()-.5)*.07;for(let j=0;j<3;j++)st.c[i*3+j]=Math.min(1,col[j]*q)}
   if(!quiet)step=new Map;
 }
 function stamp(x,y,ang,pr){
@@ -211,15 +212,20 @@ function stamp(x,y,ang,pr){
   if(!k)return;m/=k;mh/=k;
   const spread=.2*tooth+.07, z=m+spread*(1.150-3.100*pr), soft=1/(spread*(.9+1.500*pr)), rate=.045+.085*pr, film=Math.max(0,pr-.35)*.05;
   for(let j=0;j<n/12;j++){const l=rnd()*n|0;rel[l]=clamp(rel[l]+(rnd()-.5)*.5,-1.200,1.200)}
-  const smudge=tool=='smudge',erase=tool=='erase',iu=1/rl,iv=1/ra;
+  const cream=tool=='stick',smudge=tool=='smudge',erase=tool=='erase',iu=1/rl,iv=1/ra;
   if(smudge&&st.fresh)for(let l=0;l<n;l++){const v=((l+.5)/n*2-1)*ra*.9,X=clamp(x-v*sa|0,0,W-1),Y=clamp(y+v*ca|0,0,Hh-1),i=Y*W+X;h[l]=H[i];c[l*3]=R[i];c[l*3+1]=G[i];c[l*3+2]=B[i]}
   st.fresh=false;
+  if(cream){ // 가끔 알갱이가 끼어 가는 홈을 낸다
+    if(rnd()<n*.0011)st.cut[rnd()*n|0]=8+rnd()*34;
+    for(let l=0;l<n;l++)if(st.cut[l])st.cut[l]--;
+  }
+  const ride=.36*tooth+.3+.26*pr+Math.min(.55,mh*WAX*.62), thin=.4+pr*.7, wet=.17+.27*pr, take=.016/ra;
   let gone=0,gr=0,gg=0,gb=0,ring=1;
   for(let pass=0;pass<(scr?2:1);pass++)
   for(let Y=y0;Y<y1;Y++){const oy=Y+.5-y;let i=Y*W+x0;
     for(let X=x0;X<x1;X++,i++){
       const ox=X+.5-x,u=(ox*ca+oy*sa)*iu,v=(oy*ca-ox*sa)*iv;
-      let d=st.side?Math.max(u*u*u*u,v*v*v*v*v*v):u*u+v*v;
+      let d=cream?Math.abs(u*u*u)+Math.abs(v*v*v):st.side?Math.max(u*u*u*u,v*v*v*v*v*v):u*u+v*v;
       if(d>=(scr?2.900:1))continue;
       const s=P[i]+H[i]*WAX;
       if(scr){
@@ -229,6 +235,18 @@ function stamp(x,y,ang,pr){
         continue}
       if(erase){let t=(1-d)*pr*(.35+.4*clamp((s-z)*soft+.5,0,1));H[i]*=1-Math.min(.9,t);if(H[i]<.012)H[i]=0;continue}
       const l=clamp((v+1)*.5*n|0,0,n-1),l3=l*3;
+      if(cream){
+        // 꾸덕한 칠: 왁스가 골을 메우며 평평하게 발리고, 밑의 젖은 색과 섞인다
+        const q=P[i]/tooth-.5,e=(1-Math.cbrt(d))*ra+q*7+rel[l]*1.100-1.200;if(e<=0)continue;
+        const hi=H[i];if(hi<.12&&M[i]*.8-q*1.300>thin)continue;
+        const t=e<2?e*.5:1;
+        let to=ride-P[i]*.74+rel[l]*.045+(e<4?.1:0);if(st.cut[l])to-=.3;if(q<-.4)to-=.22;
+        to=clamp(to/WAX,.14,2.050);H[i]=hi+(to-hi)*t*(hi<.05?.55:.2);
+        const lr=c[l3],lg=c[l3+1],lb=c[l3+2];
+        if(hi<.05){R[i]=uR[i]=lr;G[i]=uG[i]=lg;B[i]=uB[i]=lb}
+        else{const f=Math.min(1,t*wet*clamp(.75+q*2.200+rel[l]*.6,.03,1.700));R[i]=mix(R[i],lr,f,.12);G[i]=mix(G[i],lg,f,.12);B[i]=mix(B[i],lb,f,.12);
+          const p=t*take;c[l3]+=(R[i]-lr)*p;c[l3+1]+=(G[i]-lg)*p;c[l3+2]+=(B[i]-lb)*p}
+        continue}
       if(smudge){
         const w=(1-d)*clamp((s-z)*soft*.6+.55,.12,1)*(.45+.7*pr),lh=h[l],hi=H[i];
         if(lh+hi<.01)continue;
@@ -254,7 +272,7 @@ function stamp(x,y,ang,pr){
     if(scr&&!pass&&Y==y1-1&&gone){gr/=gone;gg/=gone;gb/=gone}}
   if(!smudge&&!scr&&!erase){
     for(let l=0;l<n*3;l++)c[l]+=(col[l%3]-c[l])*.05;
-    if(rnd()<.05*pr*(st.side?1.500:1)){ // 부스러기
+    if(rnd()<(cream?.012:.05)*pr*(st.side?1.500:1)){ // 부스러기
       const a=rnd()*6.283,q=.8+rnd()*.35;crumb(x+Math.cos(a)*rl*q*ca-Math.sin(a)*ra*q*sa,y+Math.cos(a)*rl*q*sa+Math.sin(a)*ra*q*ca,.8+rnd()*rnd()*Math.min(3.200,ra*.12+.6),col)}
   }
   touch(x0,y0,x1,y1);
@@ -287,8 +305,8 @@ function end(){
 
 /* ───────── 화면 ───────── */
 const COLORS=[['흰색','#fbfaf5'],['상아','#f6e7c1'],['레몬','#fbe64d'],['노랑','#fcc81c'],['귤색','#f99a1c'],['주황','#f26a1b'],['다홍','#e63e23'],['빨강','#cc1f2d'],['진홍','#94172f'],['살구','#f9c3a0'],['산호','#f3826f'],['분홍','#f59ab5'],['자홍','#d63a84'],['연보라','#c3a3dc'],['보라','#7a45a5'],['남보라','#46348c'],['감청','#1f3273'],['파랑','#1f57b8'],['코발트','#2f86d6'],['하늘','#86c5ea'],['옥색','#59bfb8'],['청록','#0f7a80'],['민트','#aadcc0'],['연두','#a9cc3e'],['풀색','#5da33a'],['초록','#1f7a45'],['짙은 초록','#1c4a35'],['올리브','#7c7a2e'],['황토','#c98d34'],['갈색','#91562c'],['밤색','#5a3222'],['베이지','#dcbf98'],['연회색','#bfbdb9'],['회색','#7f7e7c'],['먹회색','#474746'],['검정','#191818']];
-const TOOLS=[['stick','칠하기','M5 19l2-6L16 4l4 4-9 9zM7 13l4 4'],['side','눕혀 칠','M4 13 15 5l5 5-11 8zM4 21h15'],['smudge','문지르기','M9 12V5a1.700 1.700 0 0 1 3.400 0v6l5 1.300a2 2 0 0 1 1.500 2.300L18 21h-7l-5-6a1.600 1.600 0 0 1 3-1.500'],['scrape','긁기','M20 4 10 14l-2-2zM10 14l-3 3M4 20c2-2 4 1 6-1s4 1 6-1'],['erase','지우개','m4 15 9-10 7 6-8 9H8zM8.500 10l7 6.200'],['pick','색 집기','m13 6 5 5M15.500 8.500 19 5a1.800 1.800 0 0 0-3-2l-3 3zM14 7l-9 9-1 4 4-1 9-9']];
-const PAPERS=[['흰색','#fbfaf6'],['미색','#f3ead6'],['연회색','#c9c9c6'],['하늘색','#b9d3dd'],['분홍','#eccdc6'],['크라프트','#bf986b'],['검정','#262525']];
+const TOOLS=[['stick','꾸덕하게','M5 20c3-1 2-4 5-5l9-9-3-3-9 9c-1 3-4 2-5 5zM13 6l3 3M12 20h8'],['dry','거칠게','M5 19l2-6L16 4l4 4-9 9zM7 13l4 4'],['side','눕혀 칠','M4 13 15 5l5 5-11 8zM4 21h15'],['smudge','문지르기','M9 12V5a1.700 1.700 0 0 1 3.400 0v6l5 1.300a2 2 0 0 1 1.500 2.300L18 21h-7l-5-6a1.600 1.600 0 0 1 3-1.500'],['scrape','긁기','M20 4 10 14l-2-2zM10 14l-3 3M4 20c2-2 4 1 6-1s4 1 6-1'],['erase','지우개','m4 15 9-10 7 6-8 9H8zM8.500 10l7 6.200'],['pick','색 집기','m13 6 5 5M15.500 8.500 19 5a1.800 1.800 0 0 0-3-2l-3 3zM14 7l-9 9-1 4 4-1 9-9']];
+const PAPERS=[['흰색','#fefefd'],['미색','#f3ead6'],['연회색','#c9c9c6'],['하늘색','#b9d3dd'],['분홍','#eccdc6'],['크라프트','#bf986b'],['검정','#262525']];
 const KINDS=[['sketch','스케치북'],['rough','거친 종이'],['canvas','캔버스'],['smooth','매끈한 종이']], RATIOS=[['l','가로'],['p','세로'],['s','정사각']];
 const SIZES={l:[1680,1200],p:[1200,1680],s:[1400,1400]};
 const pref=(()=>{try{return JSON.parse(localStorage.getItem('oilpastel'))||{}}catch{return{}}})();
@@ -306,7 +324,7 @@ function show(){
   $('now').firstElementChild.style.background=color;$('now').lastElementChild.textContent=(COLORS.find(c=>c[1]==color)||['직접 만든 색'])[0];remember();
 }
 function setTool(t){if(t=='pick'&&tool!='pick')lastTool=tool;tool=t;show()}
-function setColor(c){color=c;if(!['stick','side'].includes(tool))tool='stick';show()}
+function setColor(c){color=c;if(!['stick','dry','side'].includes(tool))tool='stick';show()}
 $('tools').onclick=e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)};
 $('sticks').onclick=e=>{const b=e.target.closest('button');if(b)setColor(b.dataset.c)};
 $('sticks').addEventListener('wheel',e=>{if(!e.deltaX){$('sticks').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
@@ -362,7 +380,7 @@ stage.addEventListener('pointermove',e=>{
   const l=e.getCoalescedEvents?.()||[];for(const q of l.length?l:[e])move(...pos(q),pressure(q));
 });
 function up(e){fingers.delete(e.pointerId);if(pan?.id==e.pointerId)pan=null;
-  if(!live||live.id!=e.pointerId)return;const p=live.pick;live=null;if(p){if(tool=='pick'){tool=['stick','side'].includes(lastTool)?lastTool:'stick';show()}}else end()}
+  if(!live||live.id!=e.pointerId)return;const p=live.pick;live=null;if(p){if(tool=='pick'){tool=['stick','dry','side'].includes(lastTool)?lastTool:'stick';show()}}else end()}
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 stage.addEventListener('pointerleave',()=>ring.style.display='none');
 stage.addEventListener('contextmenu',e=>e.preventDefault());
@@ -372,7 +390,7 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&(k=='z'||k=='y')){e.preventDefault();k=='y'||e.shiftKey?travel(redo,undo):travel(undo,redo);return}
   if(e.ctrlKey||e.metaKey)return;
   if(k==' '&&!e.target.closest('button,input')){space=true;e.preventDefault()}
-  if(k>='1'&&k<='6')setTool(TOOLS[k-1][0]);
+  if(k>='1'&&k<='7')setTool(TOOLS[k-1][0]);
   if(k=='['||k==']'){$('size').value=+$('size').value+(k=='['?-3:3);remember()}
   if(k=='0')fit();
 });
@@ -414,36 +432,34 @@ async function restore(){
 /* 견본 그림: 사용자가 쓰는 것과 똑같은 엔진으로 그린다 */
 let demoing=0;
 async function demo(r){
-  setup(...SIZES[r],'sketch','#f3ead6');fit();sample(true);seed=21;const Q=[],me=++demoing,big=Math.max(1,Hh/1200);
+  setup(...SIZES[r],'sketch',PAPERS[0][1]);fit();sample(true);seed=21;const Q=[],me=++demoing,big=Math.max(1,Hh/1200);
   const X=v=>v*W,Y=v=>v*Hh,L=(t,c,s,p,pts)=>Q.push(()=>{begin(t,hex(c),t=='side'||t=='smudge'?s*big:s,1);const n=pts.length;for(let i=0;i<n;i++){move(X(pts[i][0]),Y(pts[i][1]),p*(.9+rnd()*.2))}end()});
   const j=a=>(rnd()-.5)*a;
   const line=(y,f,a=0,b=1)=>Array.from({length:9},(_,i)=>{const x=a+(b-a)*i/8;return[x,y+f(x)+j(.008)]});
-  // 하늘
-  [['#f9c3a0',.47],['#f6e7c1',.40],['#f9c3a0',.345],['#86c5ea',.28],['#86c5ea',.21],['#2f86d6',.14],['#86c5ea',.09],['#2f86d6',.03]].forEach(([c,y])=>{L('side',c,30,.62,line(y,x=>Math.sin(x*4)*.012,-.02,1.02));L('side',c,26,.5,line(y+.03,x=>Math.sin(x*3+1)*.012,1.02,-.02))});
-  for(let i=0;i<4;i++)L('smudge','#ffffff',44,.6,line(.31+i*.055,x=>Math.sin(x*5)*.01));
-  // 해와 구름
-  const sun=(q,c,s,p)=>L('stick',c,s,p,Array.from({length:46},(_,i)=>{const t=i/45,a=t*22;return[.73+Math.cos(a)*q*t*Hh/W,.27+Math.sin(a)*q*t]}));
-  sun(.085,'#fcc81c',20,.85);sun(.05,'#fbe64d',18,.9);
-  [[.2,.15,.13],[.29,.18,.12],[.46,.09,.08]].forEach(([x,y,w])=>{for(let i=0;i<3;i++)L('stick','#fbfaf5',22,.85,line(y+i*.018-Math.abs(i-1)*.004,()=>j(.01),x-w*(.5+i*.15),x+w*(.4+i*.15)))});
-  // 산과 언덕
-  const hill=(f,to,c,n,s,p)=>{for(let i=0;i<n;i++){const o=i/n*to;L('side',c[i%c.length],s,p,line(o,f,i%2?1.02:-.02,i%2?-.02:1.02))}};
-  hill(x=>.53+Math.sin(x*7+1)*.035,.1,['#46348c','#7a45a5','#2f86d6'],5,17,.7);
-  hill(x=>.62+Math.sin(x*4+2.500)*.045,.14,['#1f7a45','#0f7a80','#5da33a'],6,20,.75);
-  hill(x=>.75+Math.sin(x*3+.3)*.03,.3,['#5da33a','#a9cc3e','#5da33a','#fcc81c'],9,24,.72);
-  // 집
-  const fill=(x0,y0,x1,y1,c,s)=>{const p=[];for(let i=0;i<=10;i++)p.push([i%2?x1:x0,y0+(y1-y0)*i/10]);L('stick',c,s,.95,p)};
-  fill(.27,.585,.36,.66,'#fbfaf5',13);fill(.335,.585,.365,.66,'#dcbf98',10);
-  for(let i=0;i<5;i++)L('stick',i%2?'#e63e23':'#cc1f2d',12,.95,[[.315-.013*i-.008,.525+i*.014],[.315,.522+i*.014],[.315+.015*i+.01,.525+i*.014]]);
-  L('stick','#1f3273',9,1,[[.297,.618],[.297,.632]]);
-  // 나무
-  [[.87,.6,1],[.94,.63,.75],[.12,.63,.7]].forEach(([x,y,k])=>{L('stick','#5a3222',9,1,[[x,y+.02],[x+.003,y+.06*k],[x,y+.1*k]]);['#1c4a35','#1f7a45','#1c4a35','#5da33a'].forEach((c,q)=>{for(let i=0;i<7;i++){const a=x+j(.07)*k-q*.004,b=y-.03*k+j(.13)*k-q*.007;L('stick',c,15*k,.85,[[a,b],[a+.012,b+.012],[a-.006,b+.02]])}})});
-  // 풀과 꽃
-  for(let i=0;i<90;i++){const x=rnd(),y=.8+rnd()*.2;L('stick',['#1f7a45','#1c4a35','#a9cc3e'][i%3],5,.95,[[x,y+.05],[x+j(.015),y+.02],[x+j(.03),y-.01]])}
-  for(let i=0;i<75;i++){const y=.77+rnd()*.21,x=rnd(),k=.4+(y-.77)*4.500,c=['#cc1f2d','#e63e23','#f59ab5','#fbfaf5','#fcc81c'][rnd()*5|0];
-    for(let q=0;q<4;q++){const a=q*1.570+j(1);L('stick',c,8*k,1,[[x,y],[x+Math.cos(a)*.007*k,y+Math.sin(a)*.009*k]])}
-    L('stick',c=='#fcc81c'?'#91562c':'#46348c',4.500*k,1,[[x,y]])}
-  // 긁어낸 바람결
-  for(let i=0;i<9;i++){const x=.05+i*.11;L('scrape','#000000',16,1,[[x,.985],[x+.012,.93],[x+.03+j(.02),.87]])}
+  // 과일과 접시: 짧은 색 조각을 형태를 따라 얹는다
+  const U=Math.min(W,Hh)*(W==Hh?.94:1),z=U/1200,ox=W/2,oy=Hh/2,A=(c,w,p,pts,t='stick')=>L(t,c,w*z,p,pts.map(([x,y])=>[(ox+x*U)/W,(oy+y*U)/Hh]));
+  const ball=(x,y,r,pal,w,n)=>{for(let i=0;i<n;i++){
+    const q=Math.sqrt((i+.5)/n)*.9,a=i*2.400+j(.3),px=Math.cos(a)*q,py=Math.sin(a)*q,lit=(px*.55+py*.8)*.5+.5+j(.2);
+    const c=pal[clamp(lit*pal.length|0,0,pal.length-1)],s=(.28+rnd()*.2)/Math.max(.45,q),pts=[],cross=q<.68&&i%3,g=-.9+j(.9);
+    for(let k=-2;k<=2;k++){const b=a+k*s/2;if(cross)pts.push([x+(px+Math.cos(g)*k*.11)*r,y+(py+Math.sin(g)*k*.11+k*k*.012)*r]);else pts.push([x+Math.cos(b)*q*r+j(.004),y+Math.sin(b)*q*r+j(.004)])}
+    A(c,w*(.8+rnd()*.4),.5+rnd()*.35,rnd()<.5?pts:pts.reverse())}};
+  const arc=(x,y,rx,ry,a,b)=>Array.from({length:7},(_,k)=>{const t=a+(b-a)*k/6;return[x+Math.cos(t)*rx+j(.004),y+Math.sin(t)*ry+j(.004)]});
+  // 접시와 그림자
+  ['#59bfb8','#aadcc0','#bfbdb9','#86c5ea','#f59ab5','#59bfb8','#c3a3dc','#86c5ea','#aadcc0','#fcc81c','#bfbdb9','#59bfb8'].forEach((c,i)=>A(c,13+i%3*4,.6,arc(0,.2,.47,.2,i*.5236+.05,i*.5236+.44)));
+  ['#c3a3dc','#86c5ea','#7a45a5','#c3a3dc','#f9c3a0','#aadcc0'].forEach((c,i)=>A(c,20,.45,arc(.03,.2,.37-i%2*.05,.145-i%2*.02,.15+i*.45,.6+i*.45)));
+  // 귤, 라임, 체리
+  ball(-.13,-.01,.235,['#fbe64d','#fcc81c','#f99a1c','#f99a1c','#f26a1b','#e63e23','#cc1f2d'],27,64);
+  ball(.185,.1,.15,['#f6e7c1','#fbe64d','#a9cc3e','#a9cc3e','#5da33a','#1f7a45'],20,44);
+  ball(.05,.235,.082,['#f3826f','#e63e23','#cc1f2d','#cc1f2d','#94172f'],14,26);
+  ball(-.1,.262,.075,['#f59ab5','#e63e23','#cc1f2d','#94172f','#46348c'],13,24);
+  // 꼭지와 잎
+  A('#91562c',5,.8,[[.055,.17],[.075,.08],[.12,-.02],[.2,-.13]]);A('#7c7a2e',5,.8,[[-.095,.2],[-.04,.09],[.07,-.05],[.2,-.13]]);
+  [['#5da33a',0],['#a9cc3e',.022],['#1f7a45',-.02]].forEach(([c,d])=>A(c,14,.6,[[.2,-.13+d*.3],[.27,-.17+d],[.34,-.18+d*.6]]));
+  A('#1f7a45',12,.7,[[-.15,-.225],[-.13,-.21]]);A('#5da33a',12,.6,[[-.14,-.23],[-.08,-.27],[-.03,-.265]]);A('#a9cc3e',8,.6,[[-.12,-.25],[-.06,-.285]]);
+  // 하이라이트
+  A('#fbfaf5',12,.9,[[-.24,-.1],[-.21,-.14],[-.18,-.16]]);A('#f6e7c1',9,.9,[[.12,.035],[.15,.015]]);A('#fbfaf5',7,.9,[[.02,.2],[.035,.19]]);A('#fbfaf5',6,.9,[[-.13,.23],[-.115,.22]]);
+  // 흩어진 색 조각
+  [['#cc1f2d',-.43,-.33],['#a9cc3e',-.36,-.35],['#fcc81c',-.29,-.34],['#59bfb8',.4,-.33],['#f59ab5',.33,-.36]].forEach(([c,x,y])=>A(c,19,.55,[[x-.022,y+.012],[x+.022,y-.012],[x-.015,y+.03],[x+.02,y+.02]]));
   while(Q.length){
     await new Promise(q=>setTimeout(q,0));if(me!=demoing)return;
     quiet=true;const t=performance.now();while(Q.length&&performance.now()-t<14)Q.shift()();quiet=false;
