@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>오일파스텔 화방</title>
-<meta name="claude:search" content="오일파스텔(크레파스) 질감을 물리적으로 흉내 낸 그림 그리기 앱. 36색 스틱으로 꾸덕하게 또는 거칠게 칠하고, 손가락으로 문지르고, 긁어내고, 지우며 종이 종류와 색을 고른다. 회색 책상 위 도화지와 검은 스틱 상자 모양. Oil pastel drawing and painting app, sketchpad, crayon simulator.">
+<meta name="claude:search" content="오일파스텔(크레파스) 질감을 물리적으로 흉내 낸 그림 그리기 앱. 36색 스틱으로 꾸덕하게 또는 거칠게 칠하고, 손가락으로 문지르고, 긁어내고, 지우며, 찌꺼기 양과 종이 종류와 색을 고른다. 회색 책상 위 도화지와 검은 스틱 상자 모양. Oil pastel drawing and painting app, sketchpad, crayon simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
 <style>
@@ -63,7 +63,7 @@ fieldset input{position:absolute;opacity:0;inset:0}
 .row button{height:46px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:none}
 .row .go{background:var(--on);color:var(--onink);border-color:var(--on)}
 #msg{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--on);color:var(--onink);padding:9px 16px;border-radius:20px;pointer-events:none;width:max-content;max-width:90%}
-@media(max-width:620px){header{padding:4px 8px}header span{display:none}header #save span{display:inline}#panel{padding:4px 6px;gap:0 14px}#tools{width:100%}#tools button{flex:1;width:auto}.sl{flex:1}.sl input{flex:1;width:60px}#now{width:56px;font-size:13px}#box{padding-left:10px;gap:8px}}
+@media(max-width:620px){header{padding:4px 8px}header span{display:none}header #save span{display:inline}#panel{padding:4px 8px;gap:0 10px}#tools{width:100%}#tools button{flex:1;width:auto}.sl{flex:1}.sl input{flex:1;width:30px}.sl{gap:5px;font-size:13px}#now{width:56px;font-size:13px}#box{padding-left:10px;gap:8px}}
 @media(max-height:520px){#box{height:64px}#tools button{height:44px}#tools svg{display:none}#now i{height:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -88,6 +88,7 @@ fieldset input{position:absolute;opacity:0;inset:0}
   <div id="tools" role="group" aria-label="도구"></div>
   <label class="sl" for="size">굵기<input id="size" type="range" min="6" max="70" value="24"></label>
   <label class="sl" for="force">힘<input id="force" type="range" min="10" max="100" value="58"></label>
+  <label class="sl" for="gunk">찌꺼기<input id="gunk" type="range" min="0" max="100" value="50"></label>
 </div>
 <div id="box">
   <div id="now"><i></i><span></span></div>
@@ -132,7 +133,7 @@ function setup(w,h,k,col){
   let s=0,q=0;for(let i=0;i<N;i+=7){s+=P[i];q+=P[i]*P[i]}const c=N/7,m=s/c,sd=Math.sqrt(q/c-m*m);
   for(let i=0;i<N;i++)P[i]=clamp(.5+(P[i]-m)/sd*.2,0,1)*tooth;
   M=new Float32Array(N);noise(M,34,.75);noise(M,11,.55); // 흰 틈이 모이는 자리
-  undo=[];redo=[];step=null;bytes=0;tw=Math.ceil(W/T);render(0,0,W,Hh);buttons();
+  undo=[];redo=[];step=null;bytes=0;bits=[];tw=Math.ceil(W/T);render(0,0,W,Hh);buttons();
 }
 
 /* 빛: 왼쪽 위에서 비춤. 두꺼운 왁스는 도드라지고 살짝 번들거린다 */
@@ -159,7 +160,7 @@ function touch(x0,y0,x1,y1){dx0=Math.min(dx0,x0);dy0=Math.min(dy0,y0);dx1=Math.m
 
 /* 되돌리기: 획이 건드린 타일만 보관 */
 const T=64,CAP=160e6;let undo=[],redo=[],step=null,bytes=0,tw=0,quiet=false;
-const CH=()=>[R,G,B,uR,uG,uB,H], scale=c=>c==6?115:255;
+const CH=()=>[R,G,B,uR,uG,uB,H], scale=c=>c==6?85:255;
 function grab(t){
   const x0=t%tw*T,y0=(t/tw|0)*T,w=Math.min(T,W-x0),h=Math.min(T,Hh-y0),d=new Uint8ClampedArray(w*h*7);let o=0;
   CH().forEach((A,c)=>{const s=scale(c);for(let y=0;y<h;y++)for(let i=(y0+y)*W+x0,e=i+w;i<e;i++)d[o++]=A[i]*s});return d;
@@ -178,7 +179,7 @@ function commit(){
   step=null;buttons();
 }
 function travel(from,to){
-  if(live||!from.length)return;const m=from.pop(),back=new Map;
+  if(live||!from.length)return;const m=from.pop(),back=new Map;back.bits=bits;bits=m.bits;
   for(const[t,d]of m){back.set(t,grab(t));put(t,d)}to.push(back);
   bytes+=(from===undo?-1:1)*weigh(m);buttons();dirty();
 }
@@ -191,13 +192,13 @@ function mix(a,b,f,km=.45){
 }
 
 /* 스틱 끝은 울퉁불퉁한 '줄(lane)'들로 이뤄지고, 줄마다 종이에서 묻은 색을 끌고 다닌다 */
-let st=null;
+let st=null,bits=[]; // bits: 종이 위에 떨어진 찌꺼기
 function begin(tool,col,size,force){
   const side=tool=='side',ra=side?size*2.6:size, n=clamp(Math.round(ra*1.3),8,150);
-  st={tool,side,force,ra,rl:side?size*.55:tool=='scrape'?ra:tool=='stick'?ra*.72:ra*.9,cut:new Uint8Array(n),n,col,rel:new Float32Array(n),c:new Float32Array(n*3),h:new Float32Array(n),ang:null,fresh:true};
+  st={tool,side,force,ra,rl:side?size*.55:tool=='scrape'?ra:tool=='stick'?ra*.72:ra*.9,cut:new Uint8Array(n),dirt:new Uint8Array(n),g:0,far:0,n,col,rel:new Float32Array(n),c:new Float32Array(n*3),h:new Float32Array(n),ang:null,fresh:true};
   if(tool=='scrape'){st.ra=st.rl=Math.max(2.200,size*.2)}
   let v=0;for(let i=0;i<n;i++){v=v*.55+(rnd()*2-1)*.7;st.rel[i]=v;const q=1+(rnd()-.5)*.07;for(let j=0;j<3;j++)st.c[i*3+j]=Math.min(1,col[j]*q)}
-  if(!quiet)step=new Map;
+  if(!quiet){step=new Map;step.bits=bits.slice()}
 }
 function stamp(x,y,ang,pr){
   const {tool,ra,rl,n,rel,c,h,col}=st, scr=tool=='scrape', out=scr?1.7:1, ca=Math.cos(ang),sa=Math.sin(ang);
@@ -219,7 +220,7 @@ function stamp(x,y,ang,pr){
     if(rnd()<n*.0011)st.cut[rnd()*n|0]=8+rnd()*34;
     for(let l=0;l<n;l++)if(st.cut[l])st.cut[l]--;
   }
-  const ride=.36*tooth+.3+.26*pr+Math.min(.55,mh*WAX*.62), thin=.4+pr*.7, wet=.17+.27*pr, take=.016/ra;
+  const ride=.36*tooth+.3+.26*pr+Math.min(.8,mh*WAX*.85), thin=.4+pr*.7, wet=.3+.35*pr, take=.007/ra;
   let gone=0,gr=0,gg=0,gb=0,ring=1;
   for(let pass=0;pass<(scr?2:1);pass++)
   for(let Y=y0;Y<y1;Y++){const oy=Y+.5-y;let i=Y*W+x0;
@@ -236,15 +237,16 @@ function stamp(x,y,ang,pr){
       if(erase){let t=(1-d)*pr*(.35+.4*clamp((s-z)*soft+.5,0,1));H[i]*=1-Math.min(.9,t);if(H[i]<.012)H[i]=0;continue}
       const l=clamp((v+1)*.5*n|0,0,n-1),l3=l*3;
       if(cream){
-        // 꾸덕한 칠: 왁스가 골을 메우며 평평하게 발리고, 밑의 젖은 색과 섞인다
+        // 꾸덕한 칠: 맨 종이는 골을 메우며 바르고, 이미 칠한 곳엔 섞이지 않고 위에 얹힌다.
+        // 튀어나온 결과 줄에만 달라붙어 사이사이 밑색이 남는다
         const q=P[i]/tooth-.5,e=(1-Math.cbrt(d))*ra+q*7+rel[l]*1.100-1.200;if(e<=0)continue;
         const hi=H[i];if(hi<.12&&M[i]*.8-q*1.300>thin)continue;
-        const t=e<2?e*.5:1;
-        let to=ride-P[i]*.74+rel[l]*.045+(e<4?.1:0);if(st.cut[l])to-=.3;if(q<-.4)to-=.22;
+        const on=hi<.05?1:clamp((q*1.500+rel[l]*.6+M[i]*.45+pr*.75-.12+(st.dirt[l]?.8:0))*2.400,0,1);const t=e<2?e*.5:1;
+        let to=ride-P[i]*.74+rel[l]*.045+(e<4?.1:0)-(1-on)*.1;if(st.cut[l])to-=.3;if(q<-.4)to-=.22;
         to=clamp(to/WAX,.14,2.050);H[i]=hi+(to-hi)*t*(hi<.05?.55:.2);
         const lr=c[l3],lg=c[l3+1],lb=c[l3+2];
         if(hi<.05){R[i]=uR[i]=lr;G[i]=uG[i]=lg;B[i]=uB[i]=lb}
-        else{const f=Math.min(1,t*wet*clamp(.75+q*2.200+rel[l]*.6,.03,1.700));R[i]=mix(R[i],lr,f,.12);G[i]=mix(G[i],lg,f,.12);B[i]=mix(B[i],lb,f,.12);
+        else{const f=t*on*wet;R[i]=mix(R[i],lr,f,.12);G[i]=mix(G[i],lg,f,.12);B[i]=mix(B[i],lb,f,.12);
           const p=t*take;c[l3]+=(R[i]-lr)*p;c[l3+1]+=(G[i]-lg)*p;c[l3+2]+=(B[i]-lb)*p}
         continue}
       if(smudge){
@@ -271,16 +273,43 @@ function stamp(x,y,ang,pr){
     }
     if(scr&&!pass&&Y==y1-1&&gone){gr/=gone;gg/=gone;gb/=gone}}
   if(!smudge&&!scr&&!erase){
-    for(let l=0;l<n*3;l++)c[l]+=(col[l%3]-c[l])*.05;
-    if(rnd()<(cream?.012:.05)*pr*(st.side?1.500:1)){ // 부스러기
-      const a=rnd()*6.283,q=.8+rnd()*.35;crumb(x+Math.cos(a)*rl*q*ca-Math.sin(a)*ra*q*sa,y+Math.cos(a)*rl*q*sa+Math.sin(a)*ra*q*ca,.8+rnd()*rnd()*Math.min(3.200,ra*.12+.6),col)}
+    for(let l=0;l<n;l++){const k=st.dirt[l]?(st.dirt[l]--,.035):.07;for(let j=0;j<3;j++)c[l*3+j]+=(col[j]-c[l*3+j])*k}
   }
+  if(!scr)shed(x,y,ca,sa,pr,mh);
   touch(x0,y0,x1,y1);
 }
-function crumb(x,y,r,col){
+/* 찌꺼기(똥): 왁스 위를 세게 문지를수록 스틱에서 밀려 뭉치고, 획 가장자리와 끝에 떨어진다.
+   떨어진 것을 다시 지나가면 으깨져 색 줄로 끌리고, 일부는 딸려 가다 또 떨어진다 */
+function shed(x,y,ca,sa,pr,mh){
+  const {ra,rl,n,c,col,tool}=st,amt=$('gunk').value/50,gap=Math.max(.8,rl*.17);
+  st.far+=gap;
+  for(let i=bits.length;i--;){const b=bits[i],dx=b.x-x,dy=b.y-y;if(dx>ra||dx<-ra||dy>ra||dy<-ra)continue;
+    const u=(dx*ca+dy*sa)/rl,v=(dy*ca-dx*sa)/ra;if(Math.abs(u)>.8||Math.abs(v)>.93||(b.by==st&&st.far<b.at+ra*2.500))continue;
+    bits.splice(i,1);if(tool=='erase')continue;
+    const m=(v+1)*.5*n,w=Math.max(.6,b.r/ra*n*.24),life=6+rnd()*rnd()*46;
+    for(let l=Math.max(0,Math.ceil(m-w));l<=Math.min(n-1,m+w);l++){c.set(b.c,l*3);st.dirt[l]=life*(.6+rnd()*.6)}
+    if(rnd()<.5)st.g+=.5}
+  if(tool=='erase'||!amt)return;
+  st.g+=gap*(.002+.019*Math.min(1,mh))*(.25+pr)*amt*Math.sqrt(ra/24)*(tool=='smudge'?.35:1);
+  st.next??=.3+rnd();
+  if(st.g>st.next){st.g-=st.next;st.next=.4+rnd()*1.200;
+    const e=(rnd()<.5?-1:1)*(rnd()<.7?.92+rnd()*.22:rnd()*.8),b=-(1.100+rnd()*.3);drop(x+b*rl*ca-e*ra*sa,y+b*rl*sa+e*ra*ca,Math.atan2(sa,ca))}
+}
+function drop(x,y,ang){
+  const {ra,n,c}=st,l=(rnd()*n|0)*3,X=clamp(x|0,0,W-1),i=clamp(y|0,0,Hh-1)*W+X,k=H[i]>.1?.25+rnd()*.4:0,dk=.62+rnd()*.3;
+  const cc=[R[i],G[i],B[i]].map((v,j)=>mix(c[l+j],v,k)*dk),r=.9+rnd()**1.500*Math.min(3.600,ra*.12+.8);
+  // 돌돌 말린 덩어리 + 잔가루
+  let a=ang+(rnd()-.5)*2.400,px=x,py=y;const m=2+(rnd()*rnd()*7|0);
+  for(let j=0;j<m;j++){blob(px,py,r*(1-j*.1)*(.6+rnd()*.5),cc,1);a+=(rnd()-.5)*1.300;px+=Math.cos(a)*r*1.150;py+=Math.sin(a)*r*1.150}
+  for(let j=rnd()*4|0;j--;)blob(x+(rnd()-.5)*r*11,y+(rnd()-.5)*r*11,.6+rnd()*.6,cc,.4);
+  bits.push({x:(x+px)/2,y:(y+py)/2,r:r*1.300,c:cc,by:st,at:st.far});if(bits.length>1500)bits.shift();
+}
+function blob(x,y,r,col,h){
   const x0=Math.max(0,x-r-1|0),y0=Math.max(0,y-r-1|0),x1=Math.min(W,x+r+2|0),y1=Math.min(Hh,y+r+2|0);if(x1<=x0||y1<=y0)return;
   guard(x0,y0,x1,y1);
-  for(let Y=y0;Y<y1;Y++)for(let X=x0;X<x1;X++){const d=((X-x)**2+(Y-y)**2)/(r*r)+rnd()*.4;if(d<1){const i=Y*W+X;if(H[i]<.01){uR[i]=col[0];uG[i]=col[1];uB[i]=col[2]}R[i]=col[0];G[i]=col[1];B[i]=col[2];H[i]=Math.min(2.100,H[i]+.5*(1-d*.5))}}
+  for(let Y=y0;Y<y1;Y++)for(let X=x0;X<x1;X++){const i=Y*W+X,d=((X-x)**2+(Y-y)**2)/(r*r)+(P[i]/tooth-.5)*.9;if(d>=1)continue;
+    if(H[i]<.05){uR[i]=col[0];uG[i]=col[1];uB[i]=col[2]}
+    const f=d>.75?.6:1;R[i]+=(col[0]-R[i])*f;G[i]+=(col[1]-G[i])*f;B[i]+=(col[2]-B[i])*f;H[i]=Math.min(2.900,H[i]+h*(1-Math.max(0,d)*.75))}
   touch(x0,y0,x1,y1);
 }
 /* 획: 점 사이를 2차 곡선으로 이어 일정 간격으로 찍는다 */
@@ -299,7 +328,8 @@ function curve(a,c,b){
     if(s.left>=gap){s.left%=gap;stamp(x,y,s.ang,q*q*a.pr+2*q*t*c.pr+t*t*b.pr)}}
 }
 function end(){
-  if(st.p){if(st.moved)curve(st.m,st.p,st.p);else for(let i=0;i<7;i++)stamp(st.p.x+(rnd()-.5)*2,st.p.y+(rnd()-.5)*2,rnd()*.6,st.p.pr)}
+  if(st.p){if(st.moved)curve(st.m,st.p,st.p);else for(let i=0;i<7;i++)stamp(st.p.x+(rnd()-.5)*2,st.p.y+(rnd()-.5)*2,rnd()*.6,st.p.pr);
+    if(st.moved&&['stick','dry','side'].includes(st.tool)&&st.far>st.ra*2&&rnd()<$('gunk').value/80)drop(st.p.x+Math.cos(st.ang)*st.rl*1.050,st.p.y+Math.sin(st.ang)*st.rl*1.050+(rnd()-.5)*st.ra,st.ang+1.570)}
   if(!quiet)commit();st=null;
 }
 
@@ -311,8 +341,8 @@ const KINDS=[['sketch','스케치북'],['rough','거친 종이'],['canvas','캔�
 const SIZES={l:[1680,1200],p:[1200,1680],s:[1400,1400]};
 const pref=(()=>{try{return JSON.parse(localStorage.getItem('oilpastel'))||{}}catch{return{}}})();
 let tool=TOOLS.some(t=>t[0]==pref.tool)&&pref.tool!='pick'?pref.tool:'stick',color=/^#[0-9a-f]{6}$/.test(pref.color)?pref.color:'#1f57b8',lastTool='stick';
-if(pref.size)$('size').value=pref.size;if(pref.force)$('force').value=pref.force;
-const remember=()=>{try{localStorage.setItem('oilpastel',JSON.stringify({tool,color,size:$('size').value,force:$('force').value}))}catch{}};
+if(pref.size)$('size').value=pref.size;if(pref.gunk)$('gunk').value=pref.gunk;if(pref.force)$('force').value=pref.force;
+const remember=()=>{try{localStorage.setItem('oilpastel',JSON.stringify({tool,color,size:$('size').value,force:$('force').value,gunk:$('gunk').value}))}catch{}};
 $('tools').innerHTML=TOOLS.map(([k,n,d],i)=>`<button data-t="${k}" title="${n} (${i+1})"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}</button>`).join('');
 $('sticks').innerHTML=COLORS.map(([n,c])=>`<button data-c="${c}" aria-label="${n}" title="${n}"><i style="--c:${c}"></i></button>`).join('');
 $('fr').innerHTML+=RATIOS.map(([k,n])=>`<label><input type="radio" name="r" id="r-${k}" value="${k}">${n}</label>`).join('');
@@ -329,7 +359,7 @@ $('tools').onclick=e=>{const b=e.target.closest('button');if(b)setTool(b.dataset
 $('sticks').onclick=e=>{const b=e.target.closest('button');if(b)setColor(b.dataset.c)};
 $('sticks').addEventListener('wheel',e=>{if(!e.deltaX){$('sticks').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 $('custom').oninput=e=>setColor(e.target.value);
-$('size').oninput=$('force').oninput=remember;
+$('size').oninput=$('gunk').oninput=$('force').oninput=remember;
 
 const stage=$('stage'),ring=$('ring');let V={x:0,y:0,s:1},fitted=true;
 function view(){cv.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;$('fit').hidden=fitted}
@@ -354,7 +384,7 @@ function pressure(e){
 function pick(e){const[x,y]=pos(e);if(x<0||y<0||x>=W||y>=Hh)return;const i=(y|0)*W+(x|0);
   let r=0,g=0,b=0,n=0;for(let v=-3;v<4;v++)for(let u=-3;u<4;u++){const X=(x|0)+u,Y=(y|0)+v;if(X<0||Y<0||X>=W||Y>=Hh)continue;const j=Y*W+X,a=H[j]>.08;r+=a?R[j]:paper[0];g+=a?G[j]:paper[1];b+=a?B[j]:paper[2];n++}
   color='#'+[r,g,b].map(v=>Math.round(clamp(v/n,0,1)*255).toString(16).padStart(2,'0')).join('');show()}
-function cancel(){if(!live)return;const m=step;live=null;st=null;step=null;if(m)for(const[t,d]of m)put(t,d)}
+function cancel(){if(!live)return;const m=step;live=null;st=null;step=null;if(m){bits=m.bits;for(const[t,d]of m)put(t,d)}}
 stage.addEventListener('pointerdown',e=>{
   if(e.target.closest('.float'))return;e.preventDefault();try{stage.setPointerCapture(e.pointerId)}catch{}
   if(e.pointerType=='pen'){pen=true;fingers.clear()}
@@ -419,14 +449,14 @@ async function keep(){
   clearTimeout(kt);if(!pending)return;if(live){dirty();return}pending=false;
   const d=await db;if(!d)return;
   const data=CH().map((A,c)=>{const o=new Uint8ClampedArray(N),s=scale(c);for(let i=0;i<N;i++)o[i]=A[i]*s;return o});
-  try{d.transaction('d','readwrite').objectStore('d').put({v:1,W,H:Hh,kind,paper:paper.hex,data},'now')}catch{}
+  try{d.transaction('d','readwrite').objectStore('d').put({v:2,W,H:Hh,kind,paper:paper.hex,data,bits:bits.map(({x,y,r,c})=>({x,y,r,c}))},'now')}catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
 async function restore(){
   const d=await db;if(!d)return false;
   const s=await new Promise(r=>{try{const q=d.transaction('d').objectStore('d').get('now');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
-  if(!s||s.v!=1)return false;
-  setup(s.W,s.H,s.kind,s.paper);CH().forEach((A,c)=>{const k=1/scale(c),q=s.data[c];for(let i=0;i<N;i++)A[i]=q[i]*k});render(0,0,W,Hh);return true;
+  if(!s||!(s.v<=2))return false;
+  setup(s.W,s.H,s.kind,s.paper);CH().forEach((A,c)=>{const k=1/(s.v==1&&c==6?115:scale(c)),q=s.data[c];for(let i=0;i<N;i++)A[i]=q[i]*k});bits=s.bits||[];render(0,0,W,Hh);return true;
 }
 
 /* 견본 그림: 사용자가 쓰는 것과 똑같은 엔진으로 그린다 */
