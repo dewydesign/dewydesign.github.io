@@ -32,15 +32,22 @@ def solid(o,h):
     for d in a.data:d.color=c
     return o
 # ---- head
-HC=B(0,1.05,1.58)
+HC=B(0,1.08,1.74)
 def V(x,y,z):return HC+Vector((x,-z,y))
-# 하나의 매끈한 곡면: 앞으로 갈수록 살짝 갸름해지고 낮아진다. 덩어리를 덧붙이지 않는다
+# 하나의 매끈한 곡면: 동그란 머리가 뒤로 가면서 살짝 가늘어져 목이 된다
+NECK=(-1.42,.5);T0,T1=math.radians(101),math.radians(166)
+def profile(t):   # t: 코끝 0 ~ 목 뒤 pi. (앞뒤 위치, 굵기)
+    if t<=T0:return math.cos(t),math.sin(t)
+    if t<T1:      # 원에서 꺾임 없이 이어지는 곡선
+        k=(t-T0)/(T1-T0);a=(math.cos(T0),math.sin(T0));da=(-math.sin(T0)*1.0,math.cos(T0)*1.0);db=(-.8,-.03)
+        h=(2*k**3-3*k*k+1,k**3-2*k*k+k,-2*k**3+3*k*k,k**3-k*k);return tuple(h[0]*a[q]+h[1]*da[q]+h[2]*NECK[q]+h[3]*db[q] for q in(0,1))
+    k=(t-T1)/(math.pi-T1);return NECK[0]-.12*math.sin(k*math.pi/2),NECK[1]*math.cos(k*math.pi/2)
 def smooth_head():
     o=ico((0,0,0),1,skin,6);me=o.data
     for v in me.vertices:
-        x,b,z=v.co.normalized();f=-b;t=max(0,min(1,(f+.35)/1.35));t=t*t*(3-2*t)
-        X=x*.8*(1-.24*t);Z=z*(.7 if z<0 else .67)*(1-.21*t)-.09*t+.03;F=f*(.74+.25*t)
-        v.co=Vector((X,-F,Z))
+        x,b,z=v.co.normalized();F,r=profile(math.acos(max(-1,min(1,-b))));l=math.hypot(x,z) or 1;x*=r/l;z*=r/l
+        t=max(0,min(1,(F+.1)/1.1));t=t*t*(3-2*t);n=max(0,min(1,(-F-.35)/.9))
+        v.co=Vector((x*.79*(1-.13*t),-F*(.92 if F>0 else .84),z*(.7 if z<0 else .69)*(1-.1*t)-.05*t+.03-.13*n))
     o.location=HC;apply(o);return o
 head=smooth_head()
 def surf(x,y):
