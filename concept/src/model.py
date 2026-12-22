@@ -7,7 +7,11 @@ exec(open('helpers.py').read())
 # three.js (x,y,z) -> blender (x,-z,y)
 def B(x,y,z):return Vector((x,-z,y))
 skin=mat(0,.5,vc=True)
-G,GD,CREAM,PINK=lin(0xa6d86c),lin(0x5f9a45),lin(0xfbebb4),lin(0xff8f88)
+G,GT,GD,CREAM,PINK=lin(0xa9e08c),lin(0x7fd0a0),lin(0x74c08a),lin(0xfff3cf),lin(0xff93a0)
+def spots(p,k=3.1,r=.34):
+    # 크기가 조금씩 다른 동그란 점무늬. 0~1
+    d,q=noise.voronoi(p*k);n=noise.noise(q[0]*3.7)
+    return max(0,min(1,(r*(.75+n)-d[0])/.1))
 HI={}
 def keep_hi(o):
     h=o.copy();h.data=o.data.copy();S.collection.objects.link(h);h.name='hi_'+o.name;HI[o.name]=h;return h
@@ -30,34 +34,52 @@ def solid(o,h):
 # ---- head
 HC=B(0,1.05,1.58)
 def V(x,y,z):return HC+Vector((x,-z,y))
-head=blob([(V(0,.04,0),(.8,.7,.72),(0,0,0)),(V(0,-.2,.28),(.56,.44,.36),(0,0,0)),(V(-.34,-.18,.16),(.38,.36,.3),(0,0,0)),(V(.34,-.18,.16),(.38,.36,.3),(0,0,0))],skin,.035,10)
+# 하나의 매끈한 곡면: 앞으로 갈수록 살짝 갸름해지고 낮아진다. 덩어리를 덧붙이지 않는다
+def smooth_head():
+    o=ico((0,0,0),1,skin,6);me=o.data
+    for v in me.vertices:
+        x,b,z=v.co.normalized();f=-b;t=max(0,min(1,(f+.35)/1.35));t=t*t*(3-2*t)
+        X=x*.8*(1-.24*t);Z=z*(.7 if z<0 else .67)*(1-.21*t)-.09*t+.03;F=f*(.74+.25*t)
+        v.co=Vector((X,-F,Z))
+    o.location=HC;apply(o);return o
+head=smooth_head()
 def surf(x,y):
     ok,loc,nor,_=head.ray_cast(V(x,y,4)-head.location,Vector((0,1,0)));assert ok,(x,y);return loc+head.location
 def hc(p):
-    q=p-HC;c=G
-    c=mix(c,CREAM,(-.22-q.z)/.28)
-    n=noise.noise(p*4.2)
-    if q.z>.34 and n>.08:c=mix(c,GD,(n-.08)*5*min(1,(q.z-.34)/.2))
+    q=p-HC;c=mix(G,GT,(q.z-.1)/.75)
+    c=mix(c,CREAM,(-.2-q.z)/.34)
+    if q.z>.3:c=mix(c,GD,.75*spots(p)*min(1,(q.z-.3)/.15))
     for s in(-1,1):
-        t=surf(s*.5,-.2)
-        c=mix(c,PINK,(1-(p-t).length/.24)*1.5)
+        t=surf(s*.53,-.2)
+        c=mix(c,PINK,(1-(p-t).length/.27)*1.15)
     return c
 paint(head,hc)
-mouth=[surf(-.15+.3*i/12,-.22-.085*math.sin(math.pi*i/12))+Vector((0,-.01,0)) for i in range(13)]
-m=solid(tube(mouth,[.01+.016*math.sin(math.pi*i/12) for i in range(13)],skin,10),0x6a2a2a)
-nose=[solid(ico(surf(s*.075,-.04),.022,skin,2),0x4a7a32) for s in(-1,1)]
+mouth=[surf(-.15+.3*i/12,-.24-.075*math.sin(math.pi*i/12))+Vector((0,-.01,0)) for i in range(13)]
+m=solid(tube(mouth,[.012+.017*math.sin(math.pi*i/12) for i in range(13)],skin,10),0x8a3b45)
+nose=[solid(ico(surf(s*.06,-.07),.017,skin,2),0x5a9a5a) for s in(-1,1)]
 head=join([head,m]+nose,'head',HC);keep_hi(head);decimate(head,.4)
 # ---- eyes
-opn=[];shut=[]
+opn=[];shut=[];lash=[]
 for s in(-1,1):
-    p=surf(s*.33,.09);d=Vector((s*.2,-1,.04)).normalized();q=d.to_track_quat('-Y','Z').to_euler();c=p+d*-.035
-    opn.append(solid(ico(c+d*-.03,(.2,.1,.235),skin,4,q),0xfff6e8))
-    opn.append(solid(ico(c+d*.02,(.165,.11,.205),skin,4,q),0x2a1410))
-    opn.append(solid(ico(c+d*.1+Vector((-.055,0,.08)),.052,skin,3),0xffffff))
-    opn.append(solid(ico(c+d*.11+Vector((.05,0,-.07)),.024,skin,2),0xffffff))
-    pts=[surf(s*.33-.15+.3*i/10,.09-.07*math.sin(math.pi*i/10))+Vector((0,-.02,0)) for i in range(11)]
+    p=surf(s*.38,.1);d=Vector((s*.42,-1,.06)).normalized();q=d.to_track_quat('-Y','Z').to_euler();c=p+d*-.035
+    up=(Vector((0,0,1))-d*d.z).normalized();sd=up.cross(d).normalized()
+    opn.append(solid(ico(c+d*-.03,(.225,.1,.265),skin,4,q),0xfffaf0))
+    ir=ico(c+d*.02,(.192,.112,.236),skin,4,q);apply(ir)
+    def ic(v,c=c,up=up,sd=sd):
+        # 위는 짙고 아래로 갈수록 밝아지는 눈동자
+        y=(v-c).dot(up)/.236;x=(v-c).dot(sd)/.192;r=math.hypot(x,y)
+        k=mix(lin(0x1c1230),lin(0x3f7fb8),(-.02-y)/.75);k=mix(k,lin(0x9fe8f0),(-.5-y)/.45)
+        k=mix(k,lin(0x120a1c),(.52-math.hypot(x,(y+.02)*.95))/.16);return mix(k,lin(0x1a1028),(r-.86)/.12)
+    paint(ir,ic);opn.append(ir)
+    opn.append(solid(ico(c+d*.105+up*.092+Vector((-.058,0,0)),(.066,.05,.075),skin,3,q),0xffffff))
+    opn.append(solid(ico(c+d*.112+up*-.085+Vector((.062,0,0)),.032,skin,3),0xffffff))
+    opn.append(solid(ico(c+d*.125+up*.02+Vector((.085,0,0)),.017,skin,2),0xffffff))
+    for k in range(3):   # 속눈썹 (바깥쪽 위)
+        a=math.radians(18+k*23);o_=sd*(s*(1 if sd.x>0 else -1));e0=c+d*.035+o_*math.cos(a)*.215+up*math.sin(a)*.25
+        dr=(o_*math.cos(a)*.9+up*math.sin(a)+d*.35).normalized();lash.append(solid(tube([e0,e0+dr*.04+up*.004,e0+dr*.075+up*.02],[.011,.008,.001],skin,8),0x2a1a30))
+    pts=[surf(s*.38-.15+.3*i/10,.1-.07*math.sin(math.pi*i/10))+Vector((0,-.02,0)) for i in range(11)]
     shut.append(solid(tube(pts,[.012+.022*math.sin(math.pi*i/10) for i in range(11)],skin,8),0x35521f))
-eo=join(opn,'eyesOpen',HC);es=join(shut,'eyesShut',HC)
+eo=join(opn,'eyesOpen',HC);es=join(shut,'eyesShut',HC);ls=join(lash,'lashes',HC)
 # ---- shell
 def dome():
     o=ico((0,0,0),1,skin,7);me=o.data
@@ -65,13 +87,13 @@ def dome():
     for n,el,off in((6,48,0),(11,13,.3)):
         for k in range(n):
             a=2*math.pi*k/n+off;e=math.radians(el);seeds.append(Vector((math.cos(a)*math.cos(e),math.sin(a)*math.cos(e),math.sin(e))))
-    base,hi,gr,edge=lin(0x8c5528),lin(0xe3a24c),lin(0x3f2210),lin(0xb57432);cols=[]
+    base,hi,gr,edge=lin(0xb8703a),lin(0xf6c071),lin(0x7a4626),lin(0xd08c4a);cols=[]
     for v in me.vertices:
         u=v.co.normalized();d=sorted((u-s).length for s in seeds);e=d[1]-d[0]
-        groove=max(0,1-e/.06);bul=min(1,e/.36);ring=.5+.5*math.cos(e*70)
-        k=1+.07*math.sin(bul*math.pi/2)-.035*groove+.006*ring*(1-bul)
-        col=mix(edge,base,bul*2.2);col=mix(col,hi,(bul-.4)*1.7);col=mix(col,base,ring*.35*(1-bul));col=mix(col,gr,groove*1.3)
-        n=noise.noise(u*7);col=mix(col,base,max(0,n)*.8*(1-groove))
+        groove=max(0,1-e/.075);groove=groove*groove*(3-2*groove);bul=min(1,e/.4);ring=.5+.5*math.cos(e*46)
+        k=1+.06*math.sin(bul*math.pi/2)-.022*groove
+        col=mix(edge,base,bul*2.2);col=mix(col,hi,(bul-.4)*1.7);col=mix(col,hi,ring*.3*(1-bul));col=mix(col,gr,groove*1.3)
+        n=noise.noise(u*7);col=mix(col,base,max(0,n)*.25*(1-groove))
         x,y,z=u
         if z<0:z*=.18
         tail=max(0,y)  # 뒤(+y)로 갈수록 좁아지는 물방울 모양
@@ -83,17 +105,13 @@ d=dome();d.name='shell';apply(d);keep_hi(d);decimate(d,.1)
 def ring(a):
     t=max(0,math.sin(a))
     return Vector((math.cos(a)*1.17*(1-.2*t**3),math.sin(a)*1.32*(1+.07*t**6),0))+B(0,.53,-.1)
-parts=[]
-for k in range(30):
-    a=2*math.pi*k/30
-    parts.append(solid(ico(ring(a),(.15,.15,.105),skin,3,(0,0,a)),0xf3cd74))
-parts.append(solid(tube([ring(2*math.pi*i/72)*1 for i in range(73)],[.095]*73,skin,10),0xf3cd74))
-parts.append(solid(ico(B(0,.46,-.1),(1.03,1.18,.3),skin,4),0xfae6ac))
-rim=join(parts,'rim');keep_hi(rim)
+parts=[solid(tube([ring(2*math.pi*i/180)*1 for i in range(181)],[.125+.012*math.cos(2*math.pi*i/180*24) for i in range(181)],skin,14),0xffe2a0)]
+parts.append(solid(ico(B(0,.46,-.1),(1.03,1.18,.3),skin,4),0xfff0c8))
+rim=join(parts,'rim');keep_hi(rim);decimate(rim,.3)
 # ---- neck & tail
 neck=blob([(B(0,.62,.85),(.45,.5,.36),(0,0,0)),(B(0,.82,1.2),(.4,.4,.4),(0,0,0)),(B(0,.95,1.38),(.37,.37,.37),(0,0,0))],skin,.05,6)
-paint(neck,lambda p:mix(G,CREAM,(.72-p.z)/.25))
-tail=solid(tube([B(0,.45,-1.3),B(0,.44,-1.62),B(0,.46,-1.85)],[.17,.1,.01],skin,10),0xa6d86c)
+paint(neck,lambda p:mix(G,CREAM,(.72-p.z)/.3))
+tail=solid(tube([B(0,.45,-1.3),B(0,.44,-1.62),B(0,.46,-1.85)],[.17,.1,.01],skin,10),0xa9e08c)
 body=join([neck,tail],'body');keep_hi(body);decimate(body,.4)
 # ---- flippers
 def flipper(name,sx,z,length,width,sweep):
@@ -106,9 +124,8 @@ def flipper(name,sx,z,length,width,sweep):
         v.co=Vector((x,p.y*w+back,p.z*.14*(1-.55*t)))
     def col(p):
         t=p.x/(length*1.7)
-        n=noise.noise(p*6.5)
-        c=mix(G,CREAM,(-p.z)/.09)
-        if p.z>0 and n>.05:c=mix(c,GD,(n-.05)*6)
+        c=mix(mix(G,GT,t*1.1),CREAM,(-p.z)/.09)
+        if p.z>0:c=mix(c,GD,.75*spots(p+Vector((sx,z,0)),4.2,.36))
         return mix(c,CREAM,(abs(p.y-.55*t*t*length)/(width*1.1)-.8)*4)
     paint(o,col)
     me.transform(Matrix.Rotation(sweep,4,'Z'))
@@ -140,17 +157,18 @@ def bakemat(kind):
     elif kind=='shell':
         streak=N.new('ShaderNodeTexNoise');streak.inputs['Scale'].default_value=3;streak.inputs['Detail'].default_value=8;streak.inputs['Distortion'].default_value=2.2
         mp=N.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(3.2,3.2,.8);Lk(tc.outputs['Object'],mp.inputs[0]);Lk(mp.outputs[0],streak.inputs['Vector'])
-        val=math_('ADD',.5,math_('ADD',math_('MULTIPLY',streak.outputs['Fac'],.75),math_('MULTIPLY',noise_(60),.15)))
-        h=math_('ADD',math_('MULTIPLY',streak.outputs['Fac'],.6),math_('MULTIPLY',noise_(55),.3));dist=.022
+        val=math_('ADD',.82,math_('MULTIPLY',streak.outputs['Fac'],.3))
+        h=math_('ADD',math_('MULTIPLY',streak.outputs['Fac'],.5),math_('MULTIPLY',noise_(20),.05));dist=.006
     else:
-        val=math_('ADD',.66,math_('MULTIPLY',noise_(14,8),.55));h=noise_(24,8);dist=.02
+        val=math_('ADD',.92,math_('MULTIPLY',noise_(5,2),.12));h=noise_(3,1);dist=.001
     mul=N.new('ShaderNodeVectorMath');mul.operation='SCALE';Lk(a.outputs['Color'],mul.inputs[0]);Lk(val,mul.inputs['Scale'])
     Lk(mul.outputs[0],em.inputs['Color'])
     bp=N.new('ShaderNodeBump');bp.inputs['Strength'].default_value=1;bp.inputs['Distance'].default_value=dist;Lk(h,bp.inputs['Height']);Lk(bp.outputs[0],b.inputs['Normal'])
     return m,(nt,em.outputs[0],b.outputs[0],out.inputs[0])
 KIND={'shell':'shell','rim':'rim'}
 BM={k:bakemat(k) for k in('skin','shell','rim')}
-SZ=2048
+import os
+Q=os.environ.get('FAST');SZ=512 if Q else 2048
 img={k:bpy.data.images.new(k,SZ,SZ,alpha=False,float_buffer=False) for k in('color','normal','ao')}
 img['normal'].colorspace_settings.name='Non-Color';img['ao'].colorspace_settings.name='Non-Color'
 img['color'].generated_color=(.4,.6,.25,1);img['normal'].generated_color=(.5,.5,1,1)
@@ -168,7 +186,7 @@ bpy.ops.uv.smart_project(angle_limit=math.radians(70),island_margin=.004)
 bpy.ops.object.mode_set(mode='OBJECT')
 S.render.engine='CYCLES';S.cycles.device='CPU';S.cycles.use_denoising=False
 allo=list(S.collection.objects)
-for pas,typ,spp in(('color','EMIT',4),('normal','NORMAL',4),('ao','AO',24)):
+for pas,typ,spp in(('color','EMIT',1 if Q else 4),('normal','NORMAL',1 if Q else 4),('ao','AO',4 if Q else 24)):
     S.cycles.samples=spp;tn.image=img[pas]
     for nt,em,bs,out in(v[1] for v in BM.values()):nt.links.new(em if pas=='color' else bs,out)
     for n,o in zip(names,lows):

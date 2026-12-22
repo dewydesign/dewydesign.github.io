@@ -1,0 +1,33 @@
+{
+  "name": "turtle-again",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "type": "module",
+  "description": "터틀 어게인 / Turtle Again",
+  "scripts": {
+    "build": "node build.mjs",
+    "add:android": "npm run build && cap add android && node native.mjs && npm run icons -- --android && cap sync android",
+    "add:ios": "npm run build && cap add ios && node native.mjs && npm run icons -- --ios && cap sync ios",
+    "icons": "capacitor-assets generate --iconBackgroundColor '#5fc9d8' --splashBackgroundColor '#2f7f86'",
+    "sync": "npm run build && cap sync",
+    "android": "npm run sync && cap open android",
+    "ios": "npm run sync && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/preferences": "^9.0.0",
+    "@capacitor/share": "^9.0.0",
+    "@fontsource/jua": "^5.3.0",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "esbuild": "^0.28.0"
+  }
+}

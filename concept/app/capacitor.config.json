@@ -1,0 +1,8 @@
+{
+  "appId": "com.dewydesign.turtleagain",
+  "appName": "터틀 어게인",
+  "webDir": "www",
+  "backgroundColor": "#8fd8e6",
+  "ios": { "contentInset": "never", "scrollEnabled": false },
+  "android": { "allowMixedContent": false }
+}
