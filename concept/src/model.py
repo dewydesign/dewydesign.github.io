@@ -136,10 +136,7 @@ def bakemat(kind):
     def vor(sc,feat='DISTANCE_TO_EDGE'):
         n=N.new('ShaderNodeTexVoronoi');n.feature=feat;n.inputs['Scale'].default_value=sc;Lk(tc.outputs['Object'],n.inputs['Vector']);return n
     if kind=='skin':
-        e=vor(8.5).outputs['Distance'];e2=math_('MINIMUM',math_('MULTIPLY',e,9),1)
-        cell=vor(8.5,'F1').outputs['Color'];sep=N.new('ShaderNodeSeparateColor');Lk(cell,sep.inputs[0])
-        val=math_('ADD',math_('MULTIPLY',e2,.24),math_('ADD',math_('MULTIPLY',sep.outputs[0],.12),math_('ADD',.62,math_('MULTIPLY',noise_(30),.16))))
-        h=math_('ADD',math_('MULTIPLY',e2,.7),math_('MULTIPLY',noise_(45),.25));dist=.018
+        val=math_('ADD',.9,math_('MULTIPLY',noise_(3,2),.12));h=noise_(2,1);dist=.0005 # 매끈한 피부
     elif kind=='shell':
         streak=N.new('ShaderNodeTexNoise');streak.inputs['Scale'].default_value=3;streak.inputs['Detail'].default_value=8;streak.inputs['Distortion'].default_value=2.2
         mp=N.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(3.2,3.2,.8);Lk(tc.outputs['Object'],mp.inputs[0]);Lk(mp.outputs[0],streak.inputs['Vector'])
