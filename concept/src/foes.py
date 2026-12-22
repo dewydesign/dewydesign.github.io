@@ -75,5 +75,21 @@ for i in range(8):
 parts.append(fin((0,.45,-.5),(0,.8,-.85),.35,0xd9743f,.03))
 dec(join(parts,'fish'),.5)
 join([fin((0,1.15,.02),(0,1.7,.42),.42,0xd9743f,.04),fin((0,1.15,.02),(0,1.78,.02),.42,0xe08a4a,.04),fin((0,1.15,.02),(0,1.7,-.38),.42,0xd9743f,.04)],'fishTail',Vector((0,1.1,.02)))
+# ---- 꼬치고기
+b=blob([((0,0,0),(.27,1.15,.3),(0,0,0)),((0,-.95,.0),(.2,.62,.22),(0,0,0)),((0,-1.45,-.03),(.11,.42,.12),(0,0,0)),((0,1.05,0),(.11,.5,.14),(0,0,0))],sk,.035,7)
+B1,B2,B3=lin(0x6fa3a8),lin(0x2f5a6b),lin(0xf1f6f2)
+def bc(p):
+    c=mix(B1,B2,(p.z-.02)/.2);c=mix(c,lin(0x24414f),(math.sin(p.y*13)-.35)*1.4 if p.z>-.02 else 0);return mix(c,B3,(-.03-p.z)/.1)
+paint(b,bc);bod=b;parts=[b]
+for s in(-1,1):
+    parts+=eye(side(bod,s,-1.12,.07)-Vector((s*.03,0,0)),(s,-.5,.05),.105,b);e=side(bod,s,-1.12,.07)
+    parts.append(solid(tube([e+Vector((s*.03,-.15,.05)),e+Vector((s*.06,0,.12)),e+Vector((s*.02,.14,.16))],[.015,.032,.015],sk,8),0x1f3c49))
+    parts.append(solid(tube([side(bod,s,-1.15,-.07)+Vector((s*.008,0,0)),side(bod,s,-1.45,-.06)+Vector((s*.01,0,0)),side(bod,s,-1.75,-.05)+Vector((s*.008,0,0))],[.008,.018,.012],sk,8),0x7a2c3a))
+    for k in range(7):
+        y=-1.2-k*.08;p=side(bod,s,y,-.065)+Vector((s*.01,0,0));up=k%2;parts.append(solid(tube([p,p+Vector((0,0,.055 if up else -.06))],[.022,.002],sk,6),0xffffff))
+    parts.append(fin((s*.2,-.55,-.08),(s*.62,-.15,-.22),.26,0x4f8089,.03,.08));parts.append(fin((s*.1,.2,-.22),(s*.26,.45,-.42),.2,0x4f8089,.03))
+parts+=[fin((0,-.05,.24),(0,.3,.62),.32,0x3b6a78,.035,.08),fin((0,.72,.14),(0,1.05,.46),.28,0x3b6a78,.03,.08),fin((0,.72,-.12),(0,1.05,-.42),.28,0x3b6a78,.03,.08)]
+dec(join(parts,'cuda'),.5)
+join([fin((0,1.4,0),(0,2.05,.6),.32,0x3b6a78,.04,.08),fin((0,1.4,0),(0,2.05,-.6),.32,0x3b6a78,.04,.08),solid(ico((0,1.4,0),(.07,.2,.1),sk,3),0x5f949b)],'cudaTail',Vector((0,1.35,0)))
 print('verts',[(o.name,len(o.data.vertices)) for o in S.collection.objects])
 bpy.ops.export_scene.gltf(filepath='foes.glb',export_format='GLB',export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_active_vertex_color_when_no_material=True,export_materials='NONE',export_texcoords=False,export_normals=True,export_yup=True)

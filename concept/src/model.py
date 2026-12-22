@@ -59,27 +59,26 @@ m=solid(tube(mouth,[.012+.017*math.sin(math.pi*i/12) for i in range(13)],skin,10
 nose=[solid(ico(surf(s*.06,-.07),.017,skin,2),0x5a9a5a) for s in(-1,1)]
 head=join([head,m]+nose,'head',HC);keep_hi(head);decimate(head,.4)
 # ---- eyes
-opn=[];shut=[];lash=[]
+opn=[];shut=[]
+def button(p,n,r,h,col,off=(0,0),lift=0):
+    # 얼굴 곡면을 그대로 따라 붙는 동그란 단추. 어느 쪽에서 봐도 물방울처럼 일그러지지 않는다
+    x=n.cross(Vector((0,0,1))).normalized();x=x if x.x>0 else -x;z=x.cross(n);z=z if z.z>0 else -z
+    o=ico((0,0,0),1,skin,5)
+    for v in o.data.vertices:
+        a,b,c=v.co;w=p+x*(a*r[0]+off[0])+z*(c*r[1]+off[1]);l=head_bvh(w+n*2,-n)[0] or w;v.co=l+n*(lift+(h*max(0,-b) if b<0 else -.03*b))
+    o.data.update();return solid(o,col)
+from mathutils.bvhtree import BVHTree
+_sm=smooth_head();_t=BVHTree.FromPolygons([v.co.copy() for v in _sm.data.vertices],[tuple(f.vertices) for f in _sm.data.polygons]);bpy.data.objects.remove(_sm)
+head_bvh=_t.ray_cast
 for s in(-1,1):
-    p=surf(s*.38,.1);d=Vector((s*.42,-1,.06)).normalized();q=d.to_track_quat('-Y','Z').to_euler();c=p+d*-.035
-    up=(Vector((0,0,1))-d*d.z).normalized();sd=up.cross(d).normalized()
-    opn.append(solid(ico(c+d*-.03,(.225,.1,.265),skin,4,q),0xfffaf0))
-    ir=ico(c+d*.02,(.192,.112,.236),skin,4,q);apply(ir)
-    def ic(v,c=c,up=up,sd=sd):
-        # 위는 짙고 아래로 갈수록 밝아지는 눈동자
-        y=(v-c).dot(up)/.236;x=(v-c).dot(sd)/.192;r=math.hypot(x,y)
-        k=mix(lin(0x1c1230),lin(0x3f7fb8),(-.02-y)/.75);k=mix(k,lin(0x9fe8f0),(-.5-y)/.45)
-        k=mix(k,lin(0x120a1c),(.52-math.hypot(x,(y+.02)*.95))/.16);return mix(k,lin(0x1a1028),(r-.86)/.12)
-    paint(ir,ic);opn.append(ir)
-    opn.append(solid(ico(c+d*.105+up*.092+Vector((-.058,0,0)),(.066,.05,.075),skin,3,q),0xffffff))
-    opn.append(solid(ico(c+d*.112+up*-.085+Vector((.062,0,0)),.032,skin,3),0xffffff))
-    opn.append(solid(ico(c+d*.125+up*.02+Vector((.085,0,0)),.017,skin,2),0xffffff))
-    for k in range(3):   # 속눈썹 (바깥쪽 위)
-        a=math.radians(18+k*23);o_=sd*(s*(1 if sd.x>0 else -1));e0=c+d*.035+o_*math.cos(a)*.215+up*math.sin(a)*.25
-        dr=(o_*math.cos(a)*.9+up*math.sin(a)+d*.35).normalized();lash.append(solid(tube([e0,e0+dr*.04+up*.004,e0+dr*.075+up*.02],[.011,.008,.001],skin,8),0x2a1a30))
-    pts=[surf(s*.38-.15+.3*i/10,.1-.07*math.sin(math.pi*i/10))+Vector((0,-.02,0)) for i in range(11)]
+    p,n,_,_=head_bvh(V(s*.35,.03,4),Vector((0,1,0)))
+    n=(n+Vector((0,-.35,0))).normalized()
+    opn.append(button(p,n,(.172,.168),.055,0x17131c))
+    opn.append(button(p,n,(.056,.056),.02,0xffffff,(-.052,.062),.045))
+    opn.append(button(p,n,(.024,.024),.012,0xffffff,(.056,-.06),.043))
+    pts=[surf(s*.35-.14+.28*i/10,.05-.07*math.sin(math.pi*i/10))+Vector((0,-.02,0)) for i in range(11)]
     shut.append(solid(tube(pts,[.012+.022*math.sin(math.pi*i/10) for i in range(11)],skin,8),0x35521f))
-eo=join(opn,'eyesOpen',HC);es=join(shut,'eyesShut',HC);ls=join(lash,'lashes',HC)
+eo=join(opn,'eyesOpen',HC);es=join(shut,'eyesShut',HC)
 # ---- shell
 def dome():
     o=ico((0,0,0),1,skin,7);me=o.data

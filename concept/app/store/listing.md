@@ -10,6 +10,7 @@
 - 모래 온도를 맞춰 알을 깨우고, 게와 갈매기를 막으며 아기 거북을 바다까지 지켜 주세요
 - 먹이를 주고, 쓰레기를 치우고, 상어와 낚싯바늘과 버려진 그물에서 구해 주세요
 - 황금알을 모아 벚꽃, 별밤, 진주, 무지개 등껍질로 바꿔 보세요
+- 천적이 나타나면 복어 친구와 함께 싸워요
 - 끝없는 바다에서 얼마나 오래 버틸 수 있을까요?
 - 진짜 바다거북에게 지금 어떤 일이 일어나고 있는지, 연구 자료로 만든 엔딩이 기다려요
 
@@ -27,6 +28,7 @@ Follow one sea turtle from a tiny egg to a grown-up in the open ocean.
 - Set the sand temperature to hatch the eggs, then guard the hatchlings from crabs and gulls on their way to the sea
 - Feed your turtle, clear away litter, and save it from sharks, fishing hooks and ghost nets
 - Collect golden eggs to unlock blossom, starry, pearl and rainbow shells
+- Team up with puffer pals when predators attack
 - See how long you can last in the Endless sea
 - Reach an ending built on real research about what sea turtles face today
 

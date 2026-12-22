@@ -103,5 +103,40 @@ for s in(-1,1):
     d=Vector((s,-.35,.1)).normalized();q=d.to_track_quat('-Y','Z').to_euler();p=Vector((s*.115,-.2,1.06));hd+=[solid(ico(p,(.07,.045,.07),sk,2,q),0xffffff),solid(ico(p+d*.02,(.05,.035,.052),sk,2,q),0x2a1a30),solid(ico(p+d*.05+Vector((0,0,.02)),.017,sk,1),0xffffff)]
 join(hd,'horse')
 join([fin([(.2,.42),(.18,.25),(.22,.08)],[(.44,.46),(.5,.25),(.42,.04)],0xffd08a,0xfff6d8,.02)],'horseTail',Vector((0,.2,.25)))
+# 복어 친구: 머리띠를 두른 든든한 싸움 친구
+def f(p):
+    c=mix(L(0xffc93c),L(0xf59a2a),(p.z-.12)/.35);c=mix(c,L(0xfffaf0),(-.05-p.z)/.16);d,q=noise.voronoi(p*5.2);return mix(c,L(0xb86414),(.2-d[0])*7 if p.z>.1 else 0)
+b=body([(-.62,.1,.1,0),(-.5,.3,.3,0),(-.15,.47,.46,-.02),(.22,.42,.4,-.02),(.52,.2,.18,0),(.7,.1,.08,0)],f,34,26)
+P_=[b]+eyes(b,-.4,.12,.11)
+for k in range(46):   # 짧고 통통한 가시
+    a=k*2.39996;z=1-2*(k+.5)/46;r=math.sqrt(1-z*z);n=Vector((r*math.cos(a),r*math.sin(a),z))
+    if n.y<-.55 or n.y>.85:continue
+    ok,l,nn,_=b.ray_cast(n*3,-n)
+    if ok:P_.append(solid(tube([l-nn*.02,l+nn*.085],[.034,.004],sk,7),0xffe9a8 if l.z>-.05 else 0xffffff))
+band_=[]
+for i in range(41):
+    a=2*math.pi*i/40;n=Vector((math.cos(a),-.05,math.sin(a)*1));ok,l,nn,_=b.ray_cast(Vector((n.x*3,-.23,n.z*3)),Vector((-n.x,0,-n.z)));band_.append(l+nn*.012 if ok else band_[-1])
+P_.append(solid(tube(band_,[.05]*41,sk,10,False),0xe8443a))
+P_+=[fin([(.44,.0,.12),(.46,.04,.06)],[(.72,.36,.3),(.66,.42,.08)],0xe8443a,0xff7a5a,.03,N=6),fin([(.44,.0,.06),(.45,.04,.0)],[(.7,.3,.02),(.6,.38,-.12)],0xe8443a,0xff7a5a,.03,N=6)]
+P_.append(solid(tube([(-.09,-.6,-.07),(0,-.64,-.1),(.09,-.6,-.07)],[.012,.026,.012],sk,8),0x8a3b45))
+join(P_+[fin([(.22,.38),(.34,.34),(.48,.22)],[(.3,.6),(.46,.6),(.6,.42)],0xf59a2a,0xffe08a,.02),fin([(.28,-.36),(.46,-.22)],[(.4,-.54),(.6,-.38)],0xf59a2a,0xffe08a,.02)]+pec(-.02,-.02,.42,.3,0xf59a2a,0xffe9a8),'pal')
+join([fin([(.66,.1),(.68,0),(.66,-.1)],[(1.0,.28),(1.06,0),(1.0,-.28)],0xf59a2a,0xffe08a,.03)],'palTail',Vector((0,.66,0)))
+# 잠자는 바위: 이끼와 분홍 산호말이 낀 둥근 바위 몇 개와 작은 산호
+def stone(c,r,seed):
+    o=ico((0,0,0),1,sk,5)
+    for v in o.data.vertices:
+        u=v.co.normalized();q=u*1.3+Vector((seed*7.1,seed*3.3,0));n=noise.fractal(q,1,2,5);k=1+.2*n+.05*noise.noise(q*5);v.co=Vector((u.x*r[0],u.y*r[1],u.z*r[2]))*k
+    o.location=c;apply(o);o.data.update();nor=[v.normal.copy() for v in o.data.vertices]
+    a=o.data.color_attributes.new('c','FLOAT_COLOR','POINT')
+    for i,v in enumerate(o.data.vertices):
+        p=v.co;n=noise.fractal(p*3.5,1,2,5);c_=mix(L(0x8a8b90),L(0xa39c90),n+.5);c_=mix(c_,L(0x626a78),(.1-nor[i].z)/1.2);c_=mix(c_,L(0x7fa65a),(nor[i].z-.45)*1.7+noise.noise(p*3)*.7);c_=mix(c_,L(0xd98aa8),(noise.noise(p*3.4+Vector((4,1,8)))-.38)*3);a.data[i].color=c_
+    active(o);m=o.modifiers.new('d','DECIMATE');m.ratio=.3;bpy.ops.object.modifier_apply(modifier='d');return o
+R_=[stone((-.5,.1,.7),(1.55,.95,1.25),1),stone((1.25,.0,.35),(1.0,.8,.8),2),stone((-1.95,-.1,.2),(.75,.65,.6),3),stone((.55,-.45,.05),(.6,.5,.4),4),stone((2.2,-.2,.05),(.45,.4,.35),5)]
+def coral(c,h,k,c1,c2,seed):
+    random.seed(seed)
+    for i in range(k):
+        a=2*math.pi*i/k+random.random();l=h*(.7+.5*random.random());t=Vector((math.cos(a)*.3*h,math.sin(a)*.2*h,l));p=Vector(c);o=tube([p,p+t*.5+Vector((0,0,.05)),p+t],[.075,.065,.05],sk,9);paint(o,lambda q,z=p.z,l=l:mix(L(c1),L(c2),(q.z-z)/l));R_.append(o);R_.append(solid(ico(p+t,.062,sk,2),c2))
+coral((1.35,-.35,.95),.62,7,0xe8557a,0xffc0cf,1);coral((-1.95,-.3,.65),.45,6,0xf08a3a,0xffd9a0,2);coral((-1.0,-.3,1.75),.38,5,0x9a6fe0,0xe0ccff,3)
+join(R_,'rock')
 print('verts',[(o.name,len(o.data.vertices)) for o in S.collection.objects])
 bpy.ops.export_scene.gltf(filepath='pretty.glb',export_format='GLB',export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_active_vertex_color_when_no_material=True,export_materials='NONE',export_texcoords=False,export_normals=True,export_yup=True)
